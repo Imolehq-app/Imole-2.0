@@ -19,34 +19,34 @@ export const ProgressDashboardPage: React.FC = () => {
   const creativityPoints = skills['creative-problem-solving']?.points ?? 0;
   const eqPoints = skills['emotional-intelligence']?.points ?? 0;
 
-  // Compute percentage (scaled against 100 points mastery target per level)
-  const calcPct = (pts: number) => Math.min(100, Math.max(10, Math.round((pts / 50) * 100)));
+  // Compute percentage (scaled against 50 points target per milestone)
+  const calcPct = (pts: number) => Math.min(100, Math.round((pts / 50) * 100));
 
   // Skills breakdown
   const skillsBreakdown = [
     {
       name: 'Maths',
-      percentage: totalCompleted > 0 ? calcPct(mathPoints) : 80,
+      percentage: calcPct(mathPoints),
       barColor: 'bg-[#f59e0b]',
     },
     {
       name: 'Speaking',
-      percentage: totalCompleted > 0 ? calcPct(speakingPoints) : 20,
+      percentage: calcPct(speakingPoints),
       barColor: 'bg-[#ea580c]',
     },
     {
       name: 'Finance',
-      percentage: totalCompleted > 0 ? calcPct(financePoints) : 20,
+      percentage: calcPct(financePoints),
       barColor: 'bg-[#ea580c]',
     },
     {
       name: 'Creativity',
-      percentage: totalCompleted > 0 ? calcPct(creativityPoints) : 40,
+      percentage: calcPct(creativityPoints),
       barColor: 'bg-[#0d9488]',
     },
     {
       name: 'Emotional IQ',
-      percentage: totalCompleted > 0 ? calcPct(eqPoints) : 20,
+      percentage: calcPct(eqPoints),
       barColor: 'bg-[#0d9488]',
     },
   ];

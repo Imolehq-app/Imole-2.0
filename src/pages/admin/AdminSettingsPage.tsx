@@ -15,7 +15,12 @@ import {
   Check,
   ArrowLeft,
   X,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  KeyRound,
 } from 'lucide-react';
+import { useAdmin } from '../../hooks/useAdmin';
 
 type SettingsTab = 'overview' | 'account' | 'skills' | 'challenges' | 'subscriptions';
 
@@ -211,12 +216,18 @@ export const AdminSettingsPage: React.FC = () => {
     }
   };
 
-  // State for Account Settings
-  const [adminName, setAdminName] = useState('Admin Raheemah');
-  const [adminEmail, setAdminEmail] = useState('admin@imole.com');
-  const [currentPassword, setCurrentPassword] = useState('secretpassword123');
+  // Hook for Admin context
+  const { admin, isSuperAdmin, changePassword } = useAdmin();
+
+  // State for Password Change
+  const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [accountSaved, setAccountSaved] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+  const [passwordSuccess, setPasswordSuccess] = useState<string | null>(null);
+  const [passwordError, setPasswordError] = useState<string | null>(null);
 
   // State for Life Skills
   const [skillsList, setSkillsList] = useState<LifeSkillItem[]>(INITIAL_LIFE_SKILLS);
@@ -270,10 +281,47 @@ export const AdminSettingsPage: React.FC = () => {
     return true;
   });
 
-  const handleSaveAccount = (e: React.FormEvent) => {
+  const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    setAccountSaved(true);
-    setTimeout(() => setAccountSaved(false), 3000);
+    setPasswordError(null);
+    setPasswordSuccess(null);
+
+    if (!currentPassword) {
+      setPasswordError('Please enter your current password.');
+      return;
+    }
+
+    if (!newPassword || newPassword.length < 8) {
+      setPasswordError('New password must be at least 8 characters long.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    if (newPassword === currentPassword) {
+      setPasswordError('New password must be different from your current password.');
+      return;
+    }
+
+    setPasswordLoading(true);
+    try {
+      const res = await changePassword({ currentPassword, newPassword });
+      if (res.success) {
+        setPasswordSuccess(res.message || 'Password changed successfully!');
+        setCurrentPassword('');
+        setNewPassword('');
+        setConfirmPassword('');
+      } else {
+        setPasswordError(res.message || 'Failed to change password.');
+      }
+    } catch (err) {
+      setPasswordError(err instanceof Error ? err.message : 'An error occurred changing password.');
+    } finally {
+      setPasswordLoading(false);
+    }
   };
 
   const handleAddSkill = (e: React.FormEvent) => {
@@ -359,11 +407,11 @@ export const AdminSettingsPage: React.FC = () => {
                 <div className="bg-[#FAF8F5] rounded-xl p-4 border border-[#F0EBE1] space-y-2.5 text-xs mb-6">
                   <div className="flex items-center justify-between">
                     <span className="text-[#6B7280]">Admin Name:</span>
-                    <span className="font-semibold text-[#111827]">{adminName}</span>
+                    <span className="font-semibold text-[#111827]">{admin?.name || 'Administrator'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#6B7280]">Email:</span>
-                    <span className="font-semibold text-[#111827]">{adminEmail}</span>
+                    <span className="font-semibold text-[#111827]">{admin?.email || 'admin@imole.ng'}</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-[#6B7280]">Password:</span>
@@ -652,102 +700,175 @@ export const AdminSettingsPage: React.FC = () => {
                 {/* Admin Profile Header */}
                 <div className="flex items-center gap-4 pb-6 border-b border-[#F3EFEA]">
                   <div className="w-14 h-14 rounded-full bg-[#78350F] text-[#FEF3C7] font-extrabold text-lg flex items-center justify-center shrink-0 shadow-xs">
-                    AR
+                    {admin?.name ? admin.name.substring(0, 2).toUpperCase() : 'AD'}
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-[#111827]">{adminName}</h2>
-                    <p className="text-xs text-[#6B7280]">Super Administrator (Full System Privileges)</p>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-lg font-bold text-[#111827]">{admin?.name || 'Administrator'}</h2>
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        admin?.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'
+                      }`}>
+                        {admin?.isActive ? 'Active' : 'Inactive'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#6B7280]">
+                      {isSuperAdmin
+                        ? 'Super Administrator (Full System Privileges)'
+                        : 'Content Manager (Curriculum & Translation Access)'}
+                    </p>
                     <p className="text-[11px] text-[#9CA3AF] mt-0.5">
-                      Last login: Today at 08:30 AM (IP: 102.89.44.12)
+                      Account email: {admin?.email || 'N/A'} • Member since:{' '}
+                      {admin?.createdAt ? new Date(admin.createdAt).toLocaleDateString() : 'N/A'}
                     </p>
                   </div>
                 </div>
 
-                {/* Form Fields */}
-                <form onSubmit={handleSaveAccount} className="pt-6 space-y-5">
-                  <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1.5">
-                      Admin Name
-                    </label>
-                    <input
-                      type="text"
-                      value={adminName}
-                      onChange={(e) => setAdminName(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs bg-[#FFFDF9] border border-[#FED7AA]/70 rounded-xl text-[#111827] font-medium focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
-                    />
+                {/* Change Password Section */}
+                <div className="pt-6">
+                  <div className="flex items-center gap-2 mb-4">
+                    <KeyRound className="w-4 h-4 text-[#B83806]" />
+                    <h3 className="text-sm font-bold text-[#111827]">Security &amp; Password</h3>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1.5">
-                      Email Address
-                    </label>
-                    <input
-                      type="email"
-                      value={adminEmail}
-                      onChange={(e) => setAdminEmail(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs bg-[#FFFDF9] border border-[#FED7AA]/70 rounded-xl text-[#111827] font-medium focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1.5">
-                      Current Password
-                    </label>
-                    <input
-                      type="text"
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 text-xs bg-[#FFFDF9] border border-[#FED7AA]/70 rounded-xl text-[#111827] font-medium focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#374151] mb-1.5">
-                      New Password
-                    </label>
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Leave blank to keep unchanged"
-                      className="w-full px-4 py-2.5 text-xs bg-white border border-[#E5E7EB] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
-                    />
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-between">
-                    {accountSaved && (
-                      <span className="text-xs font-semibold text-[#059669] flex items-center gap-1.5">
-                        <Check className="w-4 h-4" />
-                        <span>Account details saved successfully</span>
-                      </span>
+                  <form onSubmit={handleChangePassword} className="space-y-4">
+                    {passwordSuccess && (
+                      <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center gap-2 animate-fadeIn">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                        <span>{passwordSuccess}</span>
+                      </div>
                     )}
-                    <button
-                      type="submit"
-                      className="ml-auto px-6 py-2.5 bg-[#B83806] hover:bg-[#9E3005] text-white text-xs font-bold rounded-xl transition-colors shadow-xs cursor-pointer"
-                    >
-                      Save Changes
-                    </button>
-                  </div>
-                </form>
+
+                    {passwordError && (
+                      <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center gap-2">
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                        <span>{passwordError}</span>
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-xs font-bold text-[#374151] mb-1.5">
+                        Current Password
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showCurrentPassword ? 'text' : 'password'}
+                          required
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder="Enter your current password"
+                          className="w-full px-4 py-2.5 pr-10 text-xs bg-[#FFFDF9] border border-[#FED7AA]/70 rounded-xl text-[#111827] font-medium focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                        >
+                          {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-bold text-[#374151] mb-1.5">
+                          New Password (min 8 chars)
+                        </label>
+                        <div className="relative">
+                          <input
+                            type={showNewPassword ? 'text' : 'password'}
+                            required
+                            minLength={8}
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            placeholder="Enter new secure password"
+                            className="w-full px-4 py-2.5 pr-10 text-xs bg-white border border-[#E5E7EB] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setShowNewPassword(!showNewPassword)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                          >
+                            {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-[#374151] mb-1.5">
+                          Confirm New Password
+                        </label>
+                        <input
+                          type={showNewPassword ? 'text' : 'password'}
+                          required
+                          minLength={8}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Re-type new password"
+                          className="w-full px-4 py-2.5 text-xs bg-white border border-[#E5E7EB] rounded-xl text-[#111827] placeholder-[#9CA3AF] focus:outline-none focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C]"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="pt-2 flex items-center justify-end">
+                      <button
+                        type="submit"
+                        disabled={passwordLoading}
+                        className="px-6 py-2.5 bg-[#B83806] hover:bg-[#9E3005] text-white text-xs font-bold rounded-xl transition-colors shadow-xs cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                      >
+                        {passwordLoading && <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
+                        <span>Update Password</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
 
               {/* Role Permissions Card */}
               <div className="bg-white rounded-2xl border border-[#EDE8E1] p-6 shadow-xs">
-                <h3 className="text-xs font-extrabold text-[#374151] uppercase tracking-wider mb-4">
-                  ROLE PERMISSIONS
-                </h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xs font-extrabold text-[#374151] uppercase tracking-wider">
+                    ROLE PERMISSIONS &amp; CAPABILITIES
+                  </h3>
+                  <span className="text-[11px] font-bold text-slate-500">
+                    Role: {isSuperAdmin ? 'Super Administrator' : 'Content Manager'}
+                  </span>
+                </div>
                 <div className="divide-y divide-[#F3EFEA] text-xs">
                   <div className="py-3 flex items-center justify-between">
-                    <span className="text-[#374151] font-medium">Manage Platform Learners &amp; Parents</span>
-                    <span className="font-bold text-[#059669]">Enabled</span>
+                    <div>
+                      <span className="text-[#374151] font-bold">Manage Challenges &amp; Curriculum</span>
+                      <p className="text-[11px] text-slate-400">Create, edit, and organize life skills and challenges</p>
+                    </div>
+                    <span className="font-bold text-[#059669] bg-emerald-50 px-2.5 py-0.5 rounded-full">Enabled</span>
                   </div>
                   <div className="py-3 flex items-center justify-between">
-                    <span className="text-[#374151] font-medium">Modify Life-Skills &amp; Challenges</span>
-                    <span className="font-bold text-[#059669]">Enabled</span>
+                    <div>
+                      <span className="text-[#374151] font-bold">Manage Multi-Language Translations</span>
+                      <p className="text-[11px] text-slate-400">Maintain language catalogs and regional localizations</p>
+                    </div>
+                    <span className="font-bold text-[#059669] bg-emerald-50 px-2.5 py-0.5 rounded-full">Enabled</span>
                   </div>
                   <div className="py-3 flex items-center justify-between">
-                    <span className="text-[#374151] font-medium">Change Subscription Rules &amp; Pricing</span>
-                    <span className="font-bold text-[#059669]">Enabled</span>
+                    <div>
+                      <span className="text-[#374151] font-bold">System Analytics &amp; Reports</span>
+                      <p className="text-[11px] text-slate-400">View user metrics, exports, and platform health</p>
+                    </div>
+                    {isSuperAdmin ? (
+                      <span className="font-bold text-[#059669] bg-emerald-50 px-2.5 py-0.5 rounded-full">Enabled</span>
+                    ) : (
+                      <span className="font-bold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">Restricted</span>
+                    )}
+                  </div>
+                  <div className="py-3 flex items-center justify-between">
+                    <div>
+                      <span className="text-[#374151] font-bold">Administrator Accounts Governance</span>
+                      <p className="text-[11px] text-slate-400">Create admins, change roles, activate/deactivate, and reset passwords</p>
+                    </div>
+                    {isSuperAdmin ? (
+                      <span className="font-bold text-[#059669] bg-emerald-50 px-2.5 py-0.5 rounded-full">Enabled</span>
+                    ) : (
+                      <span className="font-bold text-slate-400 bg-slate-100 px-2.5 py-0.5 rounded-full">Restricted</span>
+                    )}
                   </div>
                 </div>
               </div>

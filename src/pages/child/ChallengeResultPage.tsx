@@ -178,6 +178,22 @@ export const ChallengeResultPage: React.FC = () => {
           <p className="text-xs font-semibold text-[#9E9189] uppercase tracking-wide">
             Total Score
           </p>
+
+          {feedback && (
+            <div className="mt-2.5 inline-flex items-center gap-1.5 text-[11px] font-semibold select-none">
+              {feedback.isSynced ? (
+                <span className="text-[#059669] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
+                  Synced with IMOLE Cloud
+                </span>
+              ) : (
+                <span className="text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
+                  Saved offline • Pending sync
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* ── Quick Tip — yellow card ── */}

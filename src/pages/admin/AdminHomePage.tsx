@@ -14,6 +14,7 @@ import {
   Download,
   ChevronDown,
 } from 'lucide-react';
+import { useAdmin } from '../../hooks/useAdmin';
 
 type AdminTab = 'children' | 'parents';
 
@@ -60,6 +61,7 @@ const MOCK_PARENTS: ParentRecord[] = [
 ];
 
 export const AdminHomePage: React.FC = () => {
+  const { admin, isSuperAdmin } = useAdmin();
   const [activeTab, setActiveTab] = useState<AdminTab>('children');
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
@@ -95,6 +97,30 @@ export const AdminHomePage: React.FC = () => {
 
   return (
     <div className="flex flex-col gap-6 text-left font-sans select-none pb-12">
+      {/* Welcome Banner */}
+      {admin && (
+        <div className="bg-gradient-to-r from-orange-50 via-amber-50 to-white border border-orange-100 rounded-2xl p-4 sm:p-5 flex items-center justify-between shadow-2xs">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#B83806] text-white font-bold flex items-center justify-center text-sm shadow-xs">
+              {admin.name ? admin.name.charAt(0).toUpperCase() : 'A'}
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Welcome back, {admin.name}
+                </h2>
+                <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white border border-orange-200 text-[#B83806]">
+                  {isSuperAdmin ? 'Super Administrator' : 'Content Manager'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Logged in as {admin.email} • {isSuperAdmin ? 'Full System Privileges' : 'Curriculum & Translations Access'}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Top Header Row with Title & Tab Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

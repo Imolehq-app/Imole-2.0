@@ -1,26 +1,36 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, Mail, Pencil } from 'lucide-react';
+import { ArrowLeft, Mail, Pencil, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ParentProfileService } from '../../services/parentProfileService';
+import { useParent } from '../../hooks/useParent';
 
 export const ParentVerifyEmailPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { verifyEmail, resendOtp } = useParent();
 
   const passedEmail =
     (location.state as { email?: string })?.email ||
     ParentProfileService.getProfile()?.email ||
-    'folake.adeyemi@gmail.com';
+    '';
 
   const [email] = useState<string>(passedEmail);
-  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
-  const [timer, setTimer] = useState<number>(48);
+  const [digits, setDigits] = useState<string[]>(['', '', '', '']);
+  const [timer, setTimer] = useState<number>(60);
   const [canResend, setCanResend] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
+  const [successMsg, setSuccessMsg] = useState<string>('');
+  const [isVerifying, setIsVerifying] = useState<boolean>(false);
+  const [isResending, setIsResending] = useState<boolean>(false);
 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const isResetFlow = Boolean((location.state as { isResetFlow?: boolean })?.isResetFlow);
+
+  // Focus first input on mount
+  useEffect(() => {
+    inputRefs.current[0]?.focus();
+  }, []);
 
   // Countdown timer
   useEffect(() => {
@@ -40,6 +50,7 @@ export const ParentVerifyEmailPage: React.FC = () => {
 
   const handleChange = (index: number, value: string) => {
     setError('');
+    setSuccessMsg('');
     const char = value.slice(-1);
     if (char && !/^\d$/.test(char)) return;
 
@@ -47,7 +58,7 @@ export const ParentVerifyEmailPage: React.FC = () => {
     newDigits[index] = char;
     setDigits(newDigits);
 
-    if (char && index < 5) {
+    if (char && index < 3) {
       inputRefs.current[index + 1]?.focus();
     }
   };
@@ -65,36 +76,91 @@ export const ParentVerifyEmailPage: React.FC = () => {
 
   const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     e.preventDefault();
-    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 4);
     if (pasted) {
       const newDigits = [...digits];
-      for (let i = 0; i < 6; i++) {
+      for (let i = 0; i < 4; i++) {
         newDigits[i] = pasted[i] || '';
       }
       setDigits(newDigits);
-      const nextIndex = Math.min(pasted.length, 5);
+      const nextIndex = Math.min(pasted.length, 3);
       inputRefs.current[nextIndex]?.focus();
     }
   };
 
-  const handleResend = () => {
-    if (!canResend) return;
-    setTimer(48);
-    setCanResend(false);
-    setError('');
-  };
-
-  const handleVerify = (e: React.FormEvent) => {
-    e.preventDefault();
-    const code = digits.join('');
-
-    if (code.length < 6) {
-      setError('Please enter all 6 digits of the confirmation code.');
+  const handleResend = async () => {
+    if (!canResend || isResending) return;
+    if (!email) {
+      setError('No email address provided to resend code.');
       return;
     }
 
-    ParentProfileService.setEmailVerified(true);
-    navigate('/parent/set-pin', { state: { isResetFlow } });
+    setIsResending(true);
+    setError('');
+    setSuccessMsg('');
+
+    try {
+      const res = await resendOtp({ email });
+      if (res.success) {
+        setTimer(60);
+        setCanResend(false);
+        setSuccessMsg(res.message || 'A fresh 4-digit code has been sent to your email.');
+      } else {
+        setError(res.message || 'Failed to resend code. Please try again.');
+      }
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Failed to resend code.');
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const code = digits.join('');
+
+    if (code.length < 4) {
+      setError('Please enter all 4 digits of the confirmation code.');
+      return;
+    }
+
+    if (!email) {
+      setError('Missing email address. Please register or log in first.');
+      return;
+    }
+
+    setIsVerifying(true);
+    setError('');
+    setSuccessMsg('');
+
+    try {
+      const res = await verifyEmail({ email, otp: code });
+      if (res.success) {
+        ParentProfileService.setEmailVerified(true);
+        setSuccessMsg('Email verified successfully!');
+
+        setTimeout(() => {
+          if (isResetFlow) {
+            navigate('/parent/set-pin', { state: { isResetFlow } });
+          } else {
+            navigate('/parent/login', {
+              state: {
+                verified: true,
+                email,
+                message: 'Email successfully verified! Please log in to your account.',
+              },
+              replace: true,
+            });
+          }
+        }, 1200);
+      } else {
+        setError(res.message || 'Invalid or expired confirmation code. Please check and try again.');
+      }
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Verification failed. Please try again.');
+    } finally {
+      setIsVerifying(false);
+    }
   };
 
   const formattedTimer = `00:${timer < 10 ? `0${timer}` : timer}`;
@@ -117,7 +183,7 @@ export const ParentVerifyEmailPage: React.FC = () => {
           {/* Step Pill */}
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFF1ED] border border-[#FBCBB7] text-[#B83806] text-xs font-bold">
             <span className="w-2 h-2 rounded-full bg-[#B83806]" />
-            <span>{isResetFlow ? 'Security Verification' : 'Step 1 of 2'}</span>
+            <span>{isResetFlow ? 'Security Verification' : 'Step 2 of 2'}</span>
           </div>
 
           <div className="w-10" />
@@ -134,17 +200,17 @@ export const ParentVerifyEmailPage: React.FC = () => {
           </h1>
 
           <p className="text-sm text-slate-500 font-medium mb-3">
-            We sent a 6-digit confirmation code to
+            We sent a 4-digit confirmation code to
           </p>
 
           {/* Email chip with edit icon */}
           <button
             type="button"
             onClick={() => navigate('/parent/register')}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFF1ED] border border-[#FBCBB7] text-sm font-semibold text-slate-800 hover:bg-[#FFE4D9] transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#FFF1ED] border border-[#FBCBB7] text-sm font-semibold text-slate-800 hover:bg-[#FFE4D9] transition-colors cursor-pointer max-w-full truncate"
           >
-            <span>{email}</span>
-            <Pencil className="w-3.5 h-3.5 text-[#B83806] stroke-[2]" />
+            <span className="truncate">{email || 'your email'}</span>
+            <Pencil className="w-3.5 h-3.5 text-[#B83806] stroke-[2] shrink-0" />
           </button>
         </div>
 
@@ -153,11 +219,11 @@ export const ParentVerifyEmailPage: React.FC = () => {
           <div className="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm flex flex-col items-center gap-4 text-center">
 
             <label className="text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-              Enter 6-Digit Passcode
+              Enter 4-Digit Passcode
             </label>
 
-            {/* 6 input boxes */}
-            <div className="flex items-center justify-center gap-2 w-full">
+            {/* 4 input boxes */}
+            <div className="flex items-center justify-center gap-3 w-full">
               {digits.map((digit, index) => (
                 <input
                   key={index}
@@ -167,14 +233,15 @@ export const ParentVerifyEmailPage: React.FC = () => {
                   pattern="[0-9]*"
                   maxLength={1}
                   value={digit}
+                  disabled={isVerifying}
                   onChange={(e) => handleChange(index, e.target.value)}
                   onKeyDown={(e) => handleKeyDown(index, e)}
                   onPaste={handlePaste}
-                  className={`w-11 h-13 rounded-2xl text-center text-xl font-black transition-all outline-none border ${
+                  className={`w-13 h-14 rounded-2xl text-center text-2xl font-black transition-all outline-none border ${
                     digit
-                      ? 'bg-[#FFFBF8] border-slate-200 text-slate-900'
+                      ? 'bg-[#FFFBF8] border-[#B83806] text-slate-900 shadow-sm'
                       : 'bg-[#FFFBF8] border-slate-200 text-slate-400'
-                  } focus:border-2 focus:border-[#B83806] focus:bg-white`}
+                  } focus:border-2 focus:border-[#B83806] focus:bg-white disabled:opacity-60`}
                 />
               ))}
             </div>
@@ -186,9 +253,17 @@ export const ParentVerifyEmailPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleResend}
-                  className="font-bold text-[#B83806] hover:underline cursor-pointer"
+                  disabled={isResending || isVerifying}
+                  className="font-bold text-[#B83806] hover:underline cursor-pointer disabled:opacity-60 inline-flex items-center gap-1"
                 >
-                  Resend Code
+                  {isResending ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Sending...</span>
+                    </>
+                  ) : (
+                    <span>Resend Code</span>
+                  )}
                 </button>
               ) : (
                 <span>
@@ -198,8 +273,20 @@ export const ParentVerifyEmailPage: React.FC = () => {
               )}
             </div>
 
+            {/* Success message */}
+            {successMsg && (
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>{successMsg}</span>
+              </div>
+            )}
+
+            {/* Error message */}
             {error && (
-              <p className="text-xs font-bold text-rose-600">{error}</p>
+              <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{error}</span>
+              </div>
             )}
           </div>
 
@@ -207,9 +294,17 @@ export const ParentVerifyEmailPage: React.FC = () => {
           <div className="pt-2 pb-2">
             <button
               type="submit"
-              className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center transition-all cursor-pointer"
+              disabled={isVerifying || digits.join('').length < 4}
+              className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
             >
-              Verify &amp; Continue
+              {isVerifying ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span>Verifying...</span>
+                </>
+              ) : (
+                <span>Verify &amp; Continue</span>
+              )}
             </button>
           </div>
         </form>

@@ -84,7 +84,8 @@ export class ChildApiClient {
       }));
 
       if (response.status === 401) {
-        console.warn('[ChildApiClient] 401 Unauthorized encountered');
+        console.warn('[ChildApiClient] 401 Unauthorized encountered, clearing expired token');
+        this.clearToken();
       }
 
       return data as T;

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { X, KeyRound, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { X, KeyRound, CheckCircle2, AlertCircle, Loader2, Crown, Users } from 'lucide-react';
 import { useParent } from '../../hooks/useParent';
 
 interface LinkChildModalProps {
@@ -13,16 +14,114 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
   onClose,
   onSuccess,
 }) => {
-  const { linkChild } = useParent();
+  const navigate = useNavigate();
+  const { linkChild, entitlements } = useParent();
   const [code, setCode] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [isLimitError, setIsLimitError] = useState(false);
   const [successChildName, setSuccessChildName] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
+  // Freemium restriction: 1 child maximum. Display friendly upgrade explanation.
+  if (!entitlements.canLinkChild) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div
+          className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden text-left"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="limit-title"
+        >
+          {/* Header */}
+          <div className="bg-gradient-to-r from-[#fff7ed] to-[#ffedd5] px-6 py-5 border-b border-[#fed7aa]/60 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-amber-500 text-white flex items-center justify-center shadow-xs">
+                <Crown className="w-5 h-5 stroke-[2.2]" />
+              </div>
+              <div>
+                <h2 id="limit-title" className="text-base font-extrabold text-slate-900">
+                  Child Limit Reached
+                </h2>
+                <span className="inline-block px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 border border-amber-200">
+                  Free Plan: 1 Child Maximum
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1.5 text-slate-400 hover:text-slate-600 rounded-full hover:bg-white/80 transition-colors cursor-pointer"
+              aria-label="Close modal"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="p-6 flex flex-col gap-5 text-center">
+            <div className="w-16 h-16 rounded-full bg-amber-50 text-[#B83806] flex items-center justify-center mx-auto shadow-sm">
+              <Users className="w-8 h-8 stroke-[1.8]" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900 mb-2">
+                Need to link more children?
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed max-w-xs mx-auto">
+                You&apos;ve reached your free plan&apos;s child limit. Upgrade to Premium to connect and manage more children.
+              </p>
+            </div>
+
+            <div className="bg-[#FAF8F5] rounded-2xl p-4 border border-[#F3E8DF] text-left text-xs space-y-2 text-slate-700">
+              <div className="flex items-center gap-2 font-bold text-slate-900 mb-1">
+                <Crown className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>Premium Multi-Child Benefits:</span>
+              </div>
+              <p className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B83806]" />
+                <span>Connect all your children to one unified parent portal</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B83806]" />
+                <span>Personalized Focus Areas &amp; developmental tracking for each child</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#B83806]" />
+                <span>Unified progress monitoring and challenge insights</span>
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 py-3.5 px-4 rounded-xl border border-slate-200 text-slate-700 font-bold text-sm hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Return to Dashboard
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate('/parent/premium');
+                }}
+                className="flex-1 py-3.5 px-4 rounded-xl bg-[#B83806] hover:bg-[#9A2F05] text-white font-extrabold text-sm shadow-md shadow-[#B83806]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Crown className="w-4 h-4" />
+                <span>Upgrade to Premium</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setErrorMessage(null);
+    setIsLimitError(false);
     const cleaned = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
     setCode(cleaned);
   };
@@ -42,10 +141,16 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
 
     setIsSubmitting(true);
     setErrorMessage(null);
+    setIsLimitError(false);
 
     try {
       const res = await linkChild(code);
       if (res.success && res.child) {
+        try {
+          localStorage.removeItem('imole_active_child_link_code');
+        } catch {
+          // handled
+        }
         setSuccessChildName(res.child.name);
         if (onSuccess) {
           onSuccess(res.child.name);
@@ -56,7 +161,24 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
           onClose();
         }, 1800);
       } else {
-        setErrorMessage(res.message || 'Invalid or expired link code. Please generate a new code on child device.');
+        const rawMsg = res.message || 'Invalid or expired link code.';
+        let userMsg = rawMsg;
+        if (
+          rawMsg.toLowerCase().includes('invalid or has expired') ||
+          rawMsg.toLowerCase().includes('invalid')
+        ) {
+          userMsg =
+            'Link code invalid or expired. Check that the code on your child\'s device is still current, or tap "New code" in Child Settings and enter the fresh 6-character code.';
+        }
+        setErrorMessage(userMsg);
+        if (
+          rawMsg.toLowerCase().includes('limit') ||
+          rawMsg.toLowerCase().includes('plan') ||
+          rawMsg.toLowerCase().includes('upgrade') ||
+          rawMsg.toLowerCase().includes('premium')
+        ) {
+          setIsLimitError(true);
+        }
       }
     } catch (err: unknown) {
       setErrorMessage((err as Error)?.message || 'Failed to connect. Please check your network and retry.');
@@ -169,9 +291,23 @@ export const LinkChildModal: React.FC<LinkChildModalProps> = ({
 
               {/* Error message */}
               {errorMessage && (
-                <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold animate-shake">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{errorMessage}</span>
+                <div className="flex flex-col gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold animate-shake">
+                  <div className="flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{errorMessage}</span>
+                  </div>
+                  {isLimitError && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        navigate('/parent/premium');
+                      }}
+                      className="self-start mt-1 px-3 py-1.5 rounded-lg bg-[#B83806] text-white text-[11px] font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer"
+                    >
+                      Upgrade to Premium →
+                    </button>
+                  )}
                 </div>
               )}
 

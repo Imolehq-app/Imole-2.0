@@ -7,6 +7,7 @@ import { StreakService } from '../services/streakService';
 import { ChallengeService } from '../services/challengeService';
 import { SkillsService } from '../services/skillsService';
 import { ChildApiClient } from '../services/api/childApiClient';
+import { OfflineSyncService } from '../services/offlineSyncService';
 import { AppContext } from './AppContextObject';
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -55,6 +56,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       // Warm up skills cache in background (non-blocking)
       SkillsService.fetchAndCache().catch(() => { /* best-effort */ });
+
+      // Attempt to sync any offline pending submissions
+      OfflineSyncService.syncPending().catch(() => { /* best-effort */ });
     } catch (err) {
       console.warn('[AppContext] Error during background backend sync:', err);
     } finally {
@@ -63,9 +67,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [refreshState]);
 
-  // Initial sync on mount
+  // Initial sync on mount & register network auto-sync listener
   useEffect(() => {
     syncWithBackend();
+    const cleanupAutoSync = OfflineSyncService.initAutoSync();
+    return () => cleanupAutoSync();
   }, [syncWithBackend]);
 
   const resetChildProfile = useCallback(() => {

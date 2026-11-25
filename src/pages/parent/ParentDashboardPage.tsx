@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Home,
@@ -17,8 +17,23 @@ import {
   Download,
   ChevronRight,
   Target,
-  Lightbulb,
+  AlertCircle,
+  Flame,
+  Clock,
+  User,
+  Mail,
+  Phone,
+  ShieldCheck,
+  X,
+  Sparkles,
 } from 'lucide-react';
+import type {
+  ChildProgressSkillItem,
+  BackendParentUser,
+  LinkedChild,
+  BackendCertificateItem,
+  ShareCardData,
+} from '../../types/parentApi';
 import { useParent } from '../../hooks/useParent';
 import { ParentProfileService } from '../../services/parentProfileService';
 import { LinkChildModal } from '../../components/parent/LinkChildModal';
@@ -26,51 +41,136 @@ import { FocusAreaModal, type FocusSkill } from '../../components/parent/FocusAr
 
 type Tab = 'home' | 'challenges' | 'certificates' | 'settings';
 
-// ── Premium flag ──────────────────────────────────────────────────────────────
-const getIsPremium = () =>
-  localStorage.getItem('imole_v1_parent_premium') === 'true';
-
 // ── Shared Header ─────────────────────────────────────────────────────────────
 interface DashboardHeaderProps {
+  parent: BackendParentUser | null;
   childName: string;
   isPremium: boolean;
   onUpgrade: () => void;
+  childrenList: Array<LinkedChild>;
+  selectedChildId: string | null;
+  onSelectChild: (childId: string) => void;
+  onOpenLinkModal: () => void;
 }
 
-const DashboardHeader: React.FC<DashboardHeaderProps> = ({ childName, isPremium, onUpgrade }) => (
-  <div className="flex items-center justify-between px-5 pt-5 pb-3">
-    <div className="flex items-center gap-3">
-      <div className="w-11 h-11 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 overflow-hidden flex items-center justify-center text-white text-lg font-bold shadow-sm">
-        {childName.charAt(0).toUpperCase()}
-      </div>
-      <div>
-        <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none">VIEWING</p>
-        <div className="flex items-center gap-1 mt-0.5">
-          <span className="text-sm font-bold text-slate-900">{childName}</span>
-          <ChevronDown className="w-3.5 h-3.5 text-slate-500 stroke-[2.5]" />
-        </div>
-      </div>
-    </div>
+const DashboardHeader: React.FC<DashboardHeaderProps> = ({
+  parent,
+  childName,
+  isPremium,
+  onUpgrade,
+  childrenList,
+  selectedChildId,
+  onSelectChild,
+  onOpenLinkModal,
+}) => {
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const hasChildren = childrenList.length > 0;
+  const initial = hasChildren && childName && childName !== 'No Child Linked'
+    ? childName.charAt(0).toUpperCase()
+    : (parent?.name ? parent.name.charAt(0).toUpperCase() : 'P');
 
-    {isPremium ? (
-      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B83806] text-white text-xs font-bold shadow-sm shadow-[#B83806]/20">
-        <Crown className="w-3.5 h-3.5 text-amber-300" strokeWidth={2} />
-        <span>PREMIUM</span>
-      </div>
-    ) : (
-      <button
-        type="button"
-        onClick={onUpgrade}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 text-slate-500 text-xs font-bold hover:border-[#B83806] hover:text-[#B83806] transition-colors cursor-pointer"
-      >
-        <div className="w-3.5 h-3.5 rounded-full border border-slate-400 flex items-center justify-center">
-          <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+  return (
+    <div className="relative flex items-center justify-between px-5 pt-5 pb-3">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 overflow-hidden flex items-center justify-center text-white text-lg font-bold shadow-sm">
+          {initial}
         </div>
-        <span>FREE</span>
-      </button>
-    )}
-  </div>
-);
+        <div className="relative">
+          <p className="text-[10px] font-semibold text-slate-400 uppercase tracking-widest leading-none">
+            {hasChildren ? 'VIEWING CHILD' : 'PARENT PORTAL'}
+          </p>
+          {hasChildren ? (
+            <button
+              type="button"
+              onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+              className="flex items-center gap-1 mt-0.5 text-left cursor-pointer group"
+            >
+              <span className="text-sm font-bold text-slate-900 group-hover:text-[#B83806] transition-colors">{childName}</span>
+              <ChevronDown className="w-3.5 h-3.5 text-slate-500 stroke-[2.5]" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={onOpenLinkModal}
+              className="flex items-center gap-1 mt-0.5 text-left cursor-pointer group text-xs font-bold text-[#B83806] hover:underline"
+            >
+              <span>+ Link Child Device</span>
+            </button>
+          )}
+
+          {/* Child Switcher & Account Dropdown */}
+          {isDropdownOpen && hasChildren && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setIsDropdownOpen(false)} />
+              <div className="absolute left-0 top-full mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-100 p-2.5 z-50 animate-in fade-in zoom-in-95">
+                {/* Parent identity row */}
+                <div className="px-3 py-2 bg-slate-50 rounded-xl mb-2 border border-slate-100">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <User className="w-3 h-3 text-[#B83806]" />
+                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-wider">Parent Account</p>
+                  </div>
+                  <p className="text-xs font-bold text-slate-900 truncate">{parent?.name || 'Parent Account'}</p>
+                  {parent?.email && <p className="text-[10px] text-slate-500 truncate">{parent.email}</p>}
+                </div>
+
+                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2 py-1">
+                  Select Child ({childrenList.length})
+                </p>
+                {childrenList.map((c) => (
+                  <button
+                    key={c._id}
+                    type="button"
+                    onClick={() => {
+                      onSelectChild(c._id);
+                      setIsDropdownOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                      c._id === selectedChildId ? 'bg-[#FFF1ED] text-[#B83806]' : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="truncate">{c.name}</span>
+                    {c._id === selectedChildId && <span className="w-2 h-2 rounded-full bg-[#B83806] shrink-0" />}
+                  </button>
+                ))}
+                <div className="border-t border-slate-100 mt-1.5 pt-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsDropdownOpen(false);
+                      onOpenLinkModal();
+                    }}
+                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#B83806] hover:bg-[#FFF1ED] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Link Another Child</span>
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+
+      {isPremium ? (
+        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B83806] text-white text-xs font-bold shadow-sm shadow-[#B83806]/20">
+          <Crown className="w-3.5 h-3.5 text-amber-300" strokeWidth={2} />
+          <span>PREMIUM</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={onUpgrade}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 bg-white hover:border-[#B83806] hover:text-[#B83806] text-xs font-bold transition-colors cursor-pointer shadow-2xs"
+        >
+          <div className="w-3.5 h-3.5 rounded-full border border-slate-400 flex items-center justify-center">
+            <div className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+          </div>
+          <span>FREE PLAN</span>
+        </button>
+      )}
+    </div>
+  );
+};
 
 // ── Bottom Nav ────────────────────────────────────────────────────────────────
 interface BottomNavProps {
@@ -107,199 +207,581 @@ const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) => {
   );
 };
 
+// ── PROGRESS SKELETON ─────────────────────────────────────────────────────────
+const ProgressSkeleton: React.FC = () => (
+  <div className="flex flex-col gap-4 px-5 pt-2 pb-6 animate-pulse" aria-label="Loading child progress">
+    {/* Stat Cards Skeleton */}
+    <div className="grid grid-cols-3 gap-3">
+      {[1, 2, 3].map((i) => (
+        <div key={i} className="bg-white rounded-2xl p-4 border border-slate-100 flex flex-col items-center">
+          <div className="w-6 h-6 bg-slate-200 rounded-full mb-2" />
+          <div className="w-10 h-6 bg-slate-200 rounded mb-1" />
+          <div className="w-12 h-3 bg-slate-100 rounded" />
+        </div>
+      ))}
+    </div>
+
+    {/* Skill Breakdown Skeleton */}
+    <div className="bg-white rounded-3xl border border-slate-100 p-5">
+      <div className="flex items-center justify-between mb-4">
+        <div className="w-28 h-4 bg-slate-200 rounded" />
+        <div className="w-5 h-5 bg-slate-100 rounded-full" />
+      </div>
+      <div className="flex flex-col gap-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="flex flex-col gap-2">
+            <div className="flex justify-between">
+              <div className="w-28 h-3.5 bg-slate-200 rounded" />
+              <div className="w-10 h-3.5 bg-slate-100 rounded" />
+            </div>
+            <div className="w-full h-2.5 bg-slate-100 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+
+    {/* Submissions Skeleton */}
+    <div className="bg-white rounded-3xl border border-slate-100 p-5">
+      <div className="w-32 h-4 bg-slate-200 rounded mb-3" />
+      <div className="w-full h-12 bg-slate-50 rounded-2xl" />
+    </div>
+  </div>
+);
+
+// ── PROGRESS ERROR CARD ──────────────────────────────────────────────────────
+interface ProgressErrorCardProps {
+  error: string;
+  onRetry: () => void;
+  isLoading: boolean;
+}
+
+const ProgressErrorCard: React.FC<ProgressErrorCardProps> = ({ error, onRetry, isLoading }) => (
+  <div className="mx-5 my-2 bg-rose-50 border border-rose-200 rounded-3xl p-4 flex flex-col items-center text-center gap-2">
+    <div className="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center text-rose-600">
+      <AlertCircle className="w-5 h-5 stroke-[2]" />
+    </div>
+    <div>
+      <p className="text-xs font-bold text-rose-900">Failed to load child progress</p>
+      <p className="text-[11px] text-rose-700 mt-0.5 max-w-xs">{error}</p>
+    </div>
+    <button
+      type="button"
+      onClick={onRetry}
+      disabled={isLoading}
+      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-all cursor-pointer shadow-sm mt-1"
+    >
+      <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+      <span>Retry</span>
+    </button>
+  </div>
+);
+
+// ── EMPTY CHILDREN STATE ─────────────────────────────────────────────────────
+interface EmptyChildrenStateProps {
+  onOpenLinkModal: () => void;
+}
+
+const EmptyChildrenState: React.FC<EmptyChildrenStateProps> = ({ onOpenLinkModal }) => (
+  <div className="flex flex-col items-center text-center px-6 py-10 my-4 mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm">
+    <div className="w-16 h-16 rounded-3xl bg-[#FFF1ED] flex items-center justify-center text-2xl mb-4 text-[#B83806]">
+      👶
+    </div>
+    <h3 className="text-base font-extrabold text-slate-900 mb-1">No Child Linked Yet</h3>
+    <p className="text-xs text-slate-500 max-w-xs leading-relaxed mb-6">
+      Connect your child&apos;s account using the 6-character linking code from their app&apos;s Settings to view their live learning progress, daily streak, and mastery across life skills.
+    </p>
+    <button
+      type="button"
+      onClick={onOpenLinkModal}
+      className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] text-white text-xs font-bold transition-all cursor-pointer shadow-sm shadow-[#B83806]/20"
+    >
+      <Plus className="w-4 h-4 stroke-[2.5]" />
+      <span>Link Child Device</span>
+    </button>
+  </div>
+);
+
+// ── STAT CARDS ────────────────────────────────────────────────────────────────
+interface StatCardsProps {
+  totalCompleted: number;
+  currentStreak: number;
+  bestStreak: number;
+  totalPoints: number;
+}
+
+const StatCards: React.FC<StatCardsProps> = ({ totalCompleted, currentStreak, bestStreak, totalPoints }) => (
+  <div className="grid grid-cols-3 gap-3 px-5 pt-2 pb-4">
+    <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
+      <span className="text-xl mb-1">📚</span>
+      <span className="text-xl font-black text-slate-900">{totalCompleted}</span>
+      <span className="text-[10px] font-medium text-slate-500 mt-0.5">Completed</span>
+    </div>
+    <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
+      <div className="flex items-center gap-1 text-xl mb-1">
+        <Flame className="w-5 h-5 text-orange-500 fill-orange-500 stroke-orange-500" />
+      </div>
+      <span className="text-xl font-black text-slate-900">{currentStreak}d</span>
+      <span className="text-[10px] font-medium text-slate-500 mt-0.5">
+        {bestStreak > 0 ? `Best: ${bestStreak}d` : 'Streak'}
+      </span>
+    </div>
+    <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
+      <span className="text-xl mb-1">⭐</span>
+      <span className="text-xl font-black text-slate-900">{totalPoints}</span>
+      <span className="text-[10px] font-medium text-slate-500 mt-0.5">Points</span>
+    </div>
+  </div>
+);
+
+// ── STREAK PROGRESS CARD ──────────────────────────────────────────────────────
+interface StreakProgressCardProps {
+  childName: string;
+  currentStreak: number;
+  bestStreak: number;
+}
+
+const StreakProgressCard: React.FC<StreakProgressCardProps> = ({
+  childName,
+  currentStreak,
+  bestStreak,
+}) => {
+  const STREAK_DAYS = [1, 2, 3, 4, 5, 6, 7];
+  // Calculate completed days within the current 7-day streak block
+  const cycleDay = currentStreak > 0 ? ((currentStreak - 1) % 7) + 1 : 0;
+
+  let message = `${childName} hasn't completed today's challenge yet. Remind them to keep their streak alive!`;
+  if (currentStreak >= 7) {
+    message = `🔥 Incredible! ${childName} has maintained a ${currentStreak}-day continuous streak!`;
+  } else if (currentStreak >= 3) {
+    message = `🔥 Great habit! ${childName} is on a ${currentStreak}-day streak and heading toward a full week!`;
+  } else if (currentStreak > 0) {
+    message = `⚡ Good start! ${childName} is building a daily learning habit (next milestone: 3 days).`;
+  }
+
+  return (
+    <div className="mx-5 mb-4 bg-gradient-to-br from-amber-500 via-[#B83806] to-[#9A2F05] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+      <div className="absolute -top-6 -right-6 w-32 h-32 rounded-full bg-white/10 blur-xl pointer-events-none" />
+
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-amber-200">
+            <Flame className="w-4 h-4 fill-orange-300 text-orange-300" />
+          </div>
+          <div>
+            <p className="text-[10px] uppercase font-bold tracking-wider text-amber-200">Daily Streak Progress</p>
+            <p className="text-sm font-black">{currentStreak} {currentStreak === 1 ? 'Day' : 'Days'} Active</p>
+          </div>
+        </div>
+        {bestStreak > 0 && (
+          <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-[10px] font-bold text-amber-100 border border-white/20">
+            Record: {bestStreak}d
+          </span>
+        )}
+      </div>
+
+      <p className="text-xs text-amber-100/95 font-medium mb-3.5 leading-snug">
+        {message}
+      </p>
+
+      {/* 7-Day Streak Track */}
+      <div className="relative flex items-center justify-between w-full select-none pt-1">
+        {STREAK_DAYS.map((day, idx) => {
+          const filled = cycleDay >= day;
+          const isLast = idx === STREAK_DAYS.length - 1;
+          const nextFilled = cycleDay > day;
+
+          return (
+            <React.Fragment key={day}>
+              <div
+                className={`relative z-10 flex flex-col items-center justify-center w-7 h-7 rounded-full text-[10px] font-black transition-all ${
+                  filled
+                    ? 'bg-white text-[#B83806] shadow-sm scale-105'
+                    : 'bg-white/20 text-amber-200/80 border border-white/20 font-bold'
+                }`}
+              >
+                {day}
+              </div>
+
+              {!isLast && (
+                <div
+                  className={`flex-1 h-1 mx-1 rounded-full transition-all ${
+                    nextFilled ? 'bg-white' : 'bg-white/20'
+                  }`}
+                />
+              )}
+            </React.Fragment>
+          );
+        })}
+      </div>
+      <div className="flex justify-between items-center text-[9px] font-bold text-amber-200/80 uppercase tracking-widest mt-1.5 px-0.5">
+        <span>Day 1</span>
+        <span>Day 7 Goal</span>
+      </div>
+    </div>
+  );
+};
+
+// ── SUBMISSIONS / ACTIVITY SECTION ────────────────────────────────────────────
+interface SubmissionsSectionProps {
+  childName: string;
+  submissions: any[];
+}
+
+const SubmissionsSection: React.FC<SubmissionsSectionProps> = ({ childName, submissions }) => (
+  <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm p-5 mb-4">
+    <div className="flex items-center justify-between mb-4">
+      <h3 className="text-sm font-bold text-slate-900">Recent Submissions</h3>
+      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+        {submissions.length > 0 ? `${submissions.length} Total` : 'Live Activity'}
+      </span>
+    </div>
+
+    {submissions.length > 0 ? (
+      <div className="flex flex-col gap-3">
+        {submissions.slice(0, 5).map((sub, idx) => {
+          const isCorrect = sub.isCorrect ?? true;
+          const title = sub.question || sub.title || sub.challengeName || `Challenge #${idx + 1}`;
+          const dateStr = sub.submittedAt || sub.createdAt || sub.date || 'Recently';
+
+          return (
+            <div key={sub._id || idx} className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 ${isCorrect ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}`}>
+                  <span className="text-xs font-black">{isCorrect ? '✓' : '✗'}</span>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 truncate">{title}</p>
+                  <p className="text-[10px] text-slate-400 font-medium">{dateStr}</p>
+                </div>
+              </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
+                {isCorrect ? 'Correct' : 'Needs Review'}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="py-5 px-4 text-center flex flex-col items-center">
+        <div className="w-9 h-9 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mb-2">
+          <Clock className="w-4 h-4 stroke-[1.8]" />
+        </div>
+        <p className="text-xs font-bold text-slate-700">No recent submissions recorded</p>
+        <p className="text-[11px] text-slate-400 mt-0.5 max-w-[220px]">
+          Completed activities and quiz submissions from {childName}&apos;s device will appear here.
+        </p>
+      </div>
+    )}
+  </div>
+);
+
+// ── FORMAT SKILL HELPER ───────────────────────────────────────────────────────
+const formatSkillItem = (item: ChildProgressSkillItem) => {
+  const name = item.skill?.name || 'Skill';
+  const completed = item.challengesCompleted || 0;
+  const score = item.score || 0;
+  const pct = Math.min(100, Math.max(0, Math.round((completed / 10) * 100)));
+
+  let badge = 'Not Started';
+  let badgeClass = 'bg-slate-100 text-slate-600';
+  let barColor = 'bg-[#B83806]';
+
+  if (pct >= 80) {
+    badge = 'Mastered';
+    badgeClass = 'bg-emerald-50 text-emerald-700';
+    barColor = 'bg-emerald-500';
+  } else if (pct >= 40) {
+    badge = 'Strong';
+    badgeClass = 'bg-sky-50 text-sky-700';
+    barColor = 'bg-sky-500';
+  } else if (completed > 0 || score > 0) {
+    badge = 'Practicing';
+    badgeClass = 'bg-amber-50 text-amber-700';
+    barColor = 'bg-amber-500';
+  }
+
+  return { name, pct, score, completed, badge, badgeClass, barColor };
+};
+
 // ── HOME TAB (FREE) ───────────────────────────────────────────────────────────
 interface FreeHomeTabProps {
   childName: string;
-  completedCount: number;
-  avgScore: string;
+  totalCompleted: number;
+  totalPoints: number;
+  currentStreak: number;
+  bestStreak: number;
+  skills: ChildProgressSkillItem[];
+  recentSubmissions: any[];
   isLoadingProgress: boolean;
+  progressError: string | null;
   onRefresh: () => void;
   onUpgrade: () => void;
 }
 
 const FreeHomeTab: React.FC<FreeHomeTabProps> = ({
-  childName, completedCount, avgScore, isLoadingProgress, onRefresh, onUpgrade,
-}) => (
-  <div className="flex flex-col gap-0 flex-1 overflow-y-auto pb-4">
-    <div className="grid grid-cols-2 gap-3 px-5 pt-2 pb-5">
-      <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center">
-        <span className="text-2xl mb-1">📚</span>
-        <span className="text-2xl font-black text-slate-900">{completedCount}</span>
-        <span className="text-xs font-medium text-slate-500 mt-0.5">Completed</span>
-      </div>
-      <div className="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center">
-        <span className="text-2xl mb-1">⭐</span>
-        <span className="text-2xl font-black text-slate-900">{avgScore}</span>
-        <span className="text-xs font-medium text-slate-500 mt-0.5">Avg Score</span>
-      </div>
-    </div>
+  childName,
+  totalCompleted,
+  totalPoints,
+  currentStreak,
+  bestStreak,
+  skills,
+  recentSubmissions,
+  isLoadingProgress,
+  progressError,
+  onRefresh,
+  onUpgrade,
+}) => {
+  if (isLoadingProgress) {
+    return <ProgressSkeleton />;
+  }
 
-    {/* Skill Breakdown – locked */}
-    <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4 overflow-hidden">
-      <div className="p-5 pb-4">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-bold text-slate-900">Skill Breakdown</h3>
-          <Lock className="w-4 h-4 text-slate-400 stroke-[1.8]" />
-        </div>
-        <div className="relative">
-          <div className="flex flex-col gap-3 blur-sm pointer-events-none select-none" aria-hidden>
-            {['Math & Logic', 'Basic Finance', 'Speaking & Comms'].map((name, i) => (
-              <div key={name} className="flex items-center justify-between gap-3">
-                <span className="text-xs font-semibold text-slate-700 w-28 shrink-0">{name}</span>
-                <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#B83806] rounded-full" style={{ width: i === 0 ? '80%' : i === 1 ? '40%' : '65%' }} />
-                </div>
-                <span className="text-xs font-bold text-slate-800 w-8 text-right">--</span>
-              </div>
-            ))}
-          </div>
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-white/70 rounded-2xl gap-2 py-4">
-            <div className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center">
-              <Lock className="w-5 h-5 text-[#B83806] stroke-[1.8]" />
+  return (
+    <div className="flex flex-col gap-0 flex-1 overflow-y-auto pb-4">
+      {progressError && (
+        <ProgressErrorCard error={progressError} onRetry={onRefresh} isLoading={isLoadingProgress} />
+      )}
+
+      <StatCards
+        totalCompleted={totalCompleted}
+        currentStreak={currentStreak}
+        bestStreak={bestStreak}
+        totalPoints={totalPoints}
+      />
+
+      <StreakProgressCard
+        childName={childName}
+        currentStreak={currentStreak}
+        bestStreak={bestStreak}
+      />
+
+      {/* Skill Breakdown (Freemium: Preview + Lock) */}
+      <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4 overflow-hidden">
+        <div className="p-5 pb-4">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-slate-900">Skill Breakdown</h3>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onRefresh}
+                disabled={isLoadingProgress}
+                className="text-slate-400 hover:text-[#B83806] transition-colors cursor-pointer"
+                title="Refresh progress"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoadingProgress ? 'animate-spin text-[#B83806]' : ''}`} />
+              </button>
+              <Lock className="w-4 h-4 text-slate-400 stroke-[1.8]" />
             </div>
-            <p className="text-sm font-bold text-slate-900">Unlock deep insights</p>
-            <p className="text-xs text-slate-500 text-center max-w-[180px]">
-              See {childName}&apos;s progress across every life skill
-            </p>
-            <button
-              type="button"
-              onClick={onUpgrade}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B83806] rounded-full text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer mt-1"
-            >
-              <Star className="w-3.5 h-3.5 fill-amber-300 stroke-amber-300" />
-              Upgrade to Premium
-            </button>
           </div>
-        </div>
-      </div>
-    </div>
 
-    {/* Recent Activity */}
-    <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm p-5 mb-4">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-slate-900">Recent Activity</h3>
-        <button type="button" onClick={onRefresh} disabled={isLoadingProgress} className="text-slate-400 hover:text-[#B83806] transition-colors cursor-pointer">
-          <RefreshCw className={`w-4 h-4 ${isLoadingProgress ? 'animate-spin text-[#B83806]' : ''}`} />
-        </button>
-      </div>
-      <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center shrink-0">
-          <span className="text-emerald-600 text-sm font-black">✓</span>
+          {skills.length === 0 ? (
+            <div className="py-6 px-4 text-center flex flex-col items-center">
+              <div className="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mb-2">
+                <Target className="w-5 h-5 stroke-[1.8]" />
+              </div>
+              <p className="text-xs font-bold text-slate-700">No skill activity recorded yet</p>
+              <p className="text-[11px] text-slate-400 mt-1 max-w-[220px]">
+                When {childName} completes skill challenges in the app, their progress will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="relative">
+              {/* Display top skill */}
+              {skills.slice(0, 1).map((s) => {
+                const visual = formatSkillItem(s);
+                return (
+                  <div key={visual.name} className="mb-4">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-slate-900">{visual.name}</span>
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${visual.badgeClass}`}>
+                          {visual.badge}
+                        </span>
+                      </div>
+                      <span className="text-xs font-bold text-slate-700">{visual.pct}%</span>
+                    </div>
+                    <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className={`h-full ${visual.barColor} rounded-full transition-all`} style={{ width: `${visual.pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+
+              {/* Blurred teaser for additional skills */}
+              <div className="flex flex-col gap-3 blur-xs pointer-events-none select-none opacity-40" aria-hidden>
+                {['Basic Finance', 'Speaking & Communication'].map((name, i) => (
+                  <div key={name} className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-slate-700 w-28 shrink-0">{name}</span>
+                    <div className="flex-1 h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                      <div className="h-full bg-[#B83806] rounded-full" style={{ width: i === 0 ? '45%' : '60%' }} />
+                    </div>
+                    <span className="text-xs font-bold text-slate-800 w-8 text-right">--</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Unlock Overlay */}
+              <div className="mt-3 pt-3 border-t border-slate-100 flex flex-col items-center justify-center text-center gap-1.5">
+                <p className="text-xs font-bold text-slate-900">Unlock full skill analytics</p>
+                <p className="text-[11px] text-slate-500 max-w-[200px]">
+                  See {childName}&apos;s progress across every life skill category.
+                </p>
+                <button
+                  type="button"
+                  onClick={onUpgrade}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B83806] rounded-full text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer mt-1"
+                >
+                  <Star className="w-3.5 h-3.5 fill-amber-300 stroke-amber-300" />
+                  <span>Upgrade to Premium</span>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
-        <div>
-          <p className="text-xs font-bold text-slate-900">Completed &quot;Fractions are Fun&quot;</p>
-          <p className="text-[11px] text-slate-400 font-medium mt-0.5">Today, 2:30 PM</p>
-        </div>
       </div>
+
+      <SubmissionsSection childName={childName} submissions={recentSubmissions} />
     </div>
-  </div>
-);
+  );
+};
 
 // ── HOME TAB (PREMIUM) ────────────────────────────────────────────────────────
-interface SkillRow { name: string; pct: number; badge: string | null; badgeColor: string; barColor: string; }
-
-const PREMIUM_SKILLS: SkillRow[] = [
-  { name: 'Math & Logic', pct: 80, badge: 'Strong', badgeColor: 'bg-emerald-50 text-emerald-700', barColor: 'bg-[#B83806]' },
-  { name: 'Basic Finance', pct: 40, badge: 'Practice', badgeColor: 'bg-amber-50 text-amber-700', barColor: 'bg-blue-500' },
-  { name: 'Speaking & Comms', pct: 65, badge: null, badgeColor: '', barColor: 'bg-emerald-500' },
-];
-
 interface PremiumHomeTabProps {
   childName: string;
-  completedCount: number;
-  avgScore: string;
+  totalCompleted: number;
+  totalPoints: number;
+  currentStreak: number;
+  bestStreak: number;
+  skills: ChildProgressSkillItem[];
+  recentSubmissions: any[];
   isLoadingProgress: boolean;
+  progressError: string | null;
   onRefresh: () => void;
   currentFocus: string;
   onOpenFocusModal: () => void;
 }
 
 const PremiumHomeTab: React.FC<PremiumHomeTabProps> = ({
-  childName, completedCount, avgScore, isLoadingProgress, onRefresh, currentFocus, onOpenFocusModal,
-}) => (
-  <div className="flex flex-col gap-0 flex-1 overflow-y-auto pb-4">
-    {/* 3 stat cards */}
-    <div className="grid grid-cols-3 gap-3 px-5 pt-2 pb-5">
-      <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
-        <span className="text-xl mb-1">📚</span>
-        <span className="text-xl font-black text-slate-900">{completedCount}</span>
-        <span className="text-[10px] font-medium text-slate-500 mt-0.5">Done</span>
-      </div>
-      <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
-        <span className="text-xl mb-1">⭐</span>
-        <span className="text-xl font-black text-slate-900">{avgScore}</span>
-        <span className="text-[10px] font-medium text-slate-500 mt-0.5">Avg</span>
-      </div>
-      <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex flex-col items-center text-center">
-        <span className="text-xl mb-1">🏆</span>
-        <span className="text-xl font-black text-slate-900">#8</span>
-        <span className="text-[10px] font-medium text-slate-500 mt-0.5">Rank</span>
-      </div>
-    </div>
+  childName,
+  totalCompleted,
+  totalPoints,
+  currentStreak,
+  bestStreak,
+  skills,
+  recentSubmissions,
+  isLoadingProgress,
+  progressError,
+  onRefresh,
+  currentFocus,
+  onOpenFocusModal,
+}) => {
+  if (isLoadingProgress) {
+    return <ProgressSkeleton />;
+  }
 
-    {/* Skill Breakdown – unlocked */}
-    <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4 p-5">
-      <div className="flex items-center justify-between mb-5">
-        <h3 className="text-sm font-bold text-slate-900">Skill Breakdown</h3>
-        <button type="button" onClick={onRefresh} disabled={isLoadingProgress} className="text-slate-400 hover:text-[#B83806] transition-colors cursor-pointer">
-          <RefreshCw className={`w-4 h-4 ${isLoadingProgress ? 'animate-spin text-[#B83806]' : ''}`} />
+  return (
+    <div className="flex flex-col gap-0 flex-1 overflow-y-auto pb-4">
+      {progressError && (
+        <ProgressErrorCard error={progressError} onRetry={onRefresh} isLoading={isLoadingProgress} />
+      )}
+
+      <StatCards
+        totalCompleted={totalCompleted}
+        currentStreak={currentStreak}
+        bestStreak={bestStreak}
+        totalPoints={totalPoints}
+      />
+
+      <StreakProgressCard
+        childName={childName}
+        currentStreak={currentStreak}
+        bestStreak={bestStreak}
+      />
+
+      {/* Skill Breakdown (Unlocked) */}
+      <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-bold text-slate-900">Skill Breakdown</h3>
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isLoadingProgress}
+            className="text-slate-400 hover:text-[#B83806] transition-colors cursor-pointer"
+            title="Refresh progress"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingProgress ? 'animate-spin text-[#B83806]' : ''}`} />
+          </button>
+        </div>
+
+        {skills.length === 0 ? (
+          <div className="py-6 px-4 text-center flex flex-col items-center">
+            <div className="w-10 h-10 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mb-2">
+              <Target className="w-5 h-5 stroke-[1.8]" />
+            </div>
+            <p className="text-xs font-bold text-slate-700">No skill activity recorded yet</p>
+            <p className="text-[11px] text-slate-400 mt-1 max-w-[220px]">
+              When {childName} completes skill challenges in the app, their breakdown will appear here.
+            </p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-4">
+            {skills.map((item) => {
+              const visual = formatSkillItem(item);
+              return (
+                <div key={visual.name} className="w-full text-left">
+                  <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-slate-900">{visual.name}</span>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${visual.badgeClass}`}>
+                        {visual.badge}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-xs font-bold text-slate-700">{visual.pct}%</span>
+                      <span className="text-[10px] font-medium text-slate-400">({visual.score} pts)</span>
+                    </div>
+                  </div>
+                  <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                    <div className={`h-full ${visual.barColor} rounded-full transition-all`} style={{ width: `${visual.pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Set Focus Area button */}
+        <button
+          type="button"
+          onClick={onOpenFocusModal}
+          className="mt-5 w-full py-3 rounded-2xl bg-[#FFF1ED] text-[#B83806] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#FBCBB7] transition-colors cursor-pointer"
+        >
+          <Target className="w-4 h-4 stroke-[1.8]" />
+          <span>Set a Focus Area for {childName}</span>
         </button>
       </div>
 
-      <div className="flex flex-col gap-4">
-        {PREMIUM_SKILLS.map((skill) => (
-          <button key={skill.name} type="button" className="w-full text-left cursor-pointer group">
-            <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-900">{skill.name}</span>
-                {skill.badge && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${skill.badgeColor}`}>
-                    {skill.badge}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1">
-                <span className="text-xs font-bold text-slate-700">{skill.pct}%</span>
-                <ChevronRight className="w-3.5 h-3.5 text-slate-400 stroke-[2.5]" />
-              </div>
-            </div>
-            <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-              <div className={`h-full ${skill.barColor} rounded-full transition-all`} style={{ width: `${skill.pct}%` }} />
-            </div>
-          </button>
-        ))}
+      {/* Current Focus row */}
+      <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm px-4 py-3.5 flex items-center gap-3 mb-4">
+        <div className="w-9 h-9 rounded-full bg-[#FFF1ED] flex items-center justify-center shrink-0">
+          <Target className="w-4 h-4 text-[#B83806] stroke-[1.8]" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CURRENT FOCUS</p>
+          <p className="text-sm font-bold text-slate-900 mt-0.5">{currentFocus}</p>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenFocusModal}
+          className="text-sm font-bold text-[#B83806] hover:underline cursor-pointer shrink-0"
+        >
+          Change
+        </button>
       </div>
 
-      {/* Set Focus Area button */}
-      <button
-        type="button"
-        onClick={onOpenFocusModal}
-        className="mt-5 w-full py-3 rounded-2xl bg-[#FFF1ED] text-[#B83806] text-xs font-bold flex items-center justify-center gap-2 hover:bg-[#FBCBB7] transition-colors cursor-pointer"
-      >
-        <Target className="w-4 h-4 stroke-[1.8]" />
-        Set a Focus Area for {childName}
-      </button>
+      <SubmissionsSection childName={childName} submissions={recentSubmissions} />
     </div>
-
-    {/* Current Focus row */}
-    <div className="mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm px-4 py-3.5 flex items-center gap-3 mb-4">
-      <div className="w-9 h-9 rounded-full bg-[#FFF1ED] flex items-center justify-center shrink-0">
-        <Target className="w-4 h-4 text-[#B83806] stroke-[1.8]" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest">CURRENT FOCUS</p>
-        <p className="text-sm font-bold text-slate-900 mt-0.5">{currentFocus}</p>
-      </div>
-      <button
-        type="button"
-        onClick={onOpenFocusModal}
-        className="text-sm font-bold text-[#B83806] hover:underline cursor-pointer shrink-0"
-      >
-        Change
-      </button>
-    </div>
-  </div>
-);
+  );
+};
 
 // ── CHALLENGES TAB (FREE) ─────────────────────────────────────────────────────
 interface FreeChallengesTabProps {
@@ -308,20 +790,8 @@ interface FreeChallengesTabProps {
   onUpgrade: () => void;
 }
 
-const MOCK_FREE_CHALLENGES = [
-  { _id: 'c1', question: 'Quick Change', isCorrect: false, submittedAt: '2026-06-15' },
-  { _id: 'c2', question: 'Save ₦15,000', isCorrect: true, submittedAt: '2026-06-14' },
-  { _id: 'c3', question: 'Budget Planning', isCorrect: true, submittedAt: '2026-06-13' },
-  { _id: 'c4', question: 'Team Cooperation', isCorrect: false, submittedAt: '2026-06-12' },
-  { _id: 'c5', question: 'Healthy Choices', isCorrect: true, submittedAt: '2026-06-11' },
-  { _id: 'c6', question: 'Problem Solving', isCorrect: false, submittedAt: '2026-06-10' },
-];
-
 const FreeChallengesTab: React.FC<FreeChallengesTabProps> = ({ childName, challengeHistory, onUpgrade }) => {
-  const items = challengeHistory.length > 0
-    ? challengeHistory.map((c) => ({ ...c, question: c.question ?? 'Challenge' }))
-    : MOCK_FREE_CHALLENGES;
-
+  const items = challengeHistory.map((c) => ({ ...c, question: c.question ?? 'Challenge' }));
   const totalCount = items.length;
   const correctCount = items.filter((c) => c.isCorrect).length;
   const wrongCount = items.filter((c) => !c.isCorrect).length;
@@ -332,33 +802,49 @@ const FreeChallengesTab: React.FC<FreeChallengesTabProps> = ({ childName, challe
         <h2 className="text-xl font-extrabold text-slate-900">Challenges</h2>
         <p className="text-xs text-slate-500 font-medium mt-0.5">{childName}&apos;s challenge activity</p>
       </div>
-      <div className="flex gap-3 px-5 mb-4">
-        {[{ label: 'TOTAL', value: totalCount, color: 'text-slate-900' }, { label: 'CORRECT', value: correctCount, color: 'text-emerald-600' }, { label: 'WRONG', value: wrongCount, color: 'text-rose-600' }].map(({ label, value, color }) => (
-          <div key={label} className="flex-1 bg-white rounded-2xl border border-slate-100 shadow-sm py-3 flex flex-col items-center">
-            <span className={`text-lg font-black ${color}`}>{value}</span>
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{label}</span>
-          </div>
-        ))}
-      </div>
-      <div className="flex flex-col gap-3 px-5 mb-4">
-        {items.map((item) => (
-          <div key={item._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-            <div className="flex items-center justify-between px-4 pt-4 pb-2">
-              <div>
-                <p className="text-sm font-bold text-slate-900">{item.question}</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">{item.submittedAt}</p>
+
+      {totalCount > 0 ? (
+        <>
+          <div className="flex gap-3 px-5 mb-4">
+            {[{ label: 'TOTAL', value: totalCount, color: 'text-slate-900' }, { label: 'CORRECT', value: correctCount, color: 'text-emerald-600' }, { label: 'WRONG', value: wrongCount, color: 'text-rose-600' }].map(({ label, value, color }) => (
+              <div key={label} className="flex-1 bg-white rounded-2xl border border-slate-100 shadow-sm py-3 flex flex-col items-center">
+                <span className={`text-lg font-black ${color}`}>{value}</span>
+                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">{label}</span>
               </div>
-              <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${item.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
-                {item.isCorrect ? 'Correct' : 'Wrong'}
-              </span>
-            </div>
-            <div className="border-t border-slate-50 px-4 py-2.5 flex items-center gap-2 text-slate-400">
-              <Lock className="w-3.5 h-3.5 stroke-[2]" />
-              <span className="text-xs font-medium">Upgrade to view answer</span>
-            </div>
+            ))}
           </div>
-        ))}
-      </div>
+          <div className="flex flex-col gap-3 px-5 mb-4">
+            {items.map((item) => (
+              <div key={item._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <div className="flex items-center justify-between px-4 pt-4 pb-2">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{item.question}</p>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">{item.submittedAt}</p>
+                  </div>
+                  <span className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${item.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
+                    {item.isCorrect ? 'Correct' : 'Wrong'}
+                  </span>
+                </div>
+                <div className="border-t border-slate-50 px-4 py-2.5 flex items-center gap-2 text-slate-400">
+                  <Lock className="w-3.5 h-3.5 stroke-[2]" />
+                  <span className="text-xs font-medium">Upgrade to view answer</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="flex flex-col items-center text-center py-10 px-6 mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4">
+          <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mb-3">
+            <ListChecks className="w-6 h-6 stroke-[1.8]" />
+          </div>
+          <p className="text-sm font-bold text-slate-800">No challenge history recorded yet</p>
+          <p className="text-xs text-slate-500 mt-1 max-w-xs">
+            Once {childName} solves challenges in the app, their answers and results will appear here.
+          </p>
+        </div>
+      )}
+
       <div className="bg-[#B83806] rounded-3xl p-5 mx-5 mb-4">
         <div className="flex items-start justify-between mb-3">
           <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center">
@@ -377,85 +863,20 @@ const FreeChallengesTab: React.FC<FreeChallengesTabProps> = ({ childName, challe
 };
 
 // ── CHALLENGES TAB (PREMIUM) ──────────────────────────────────────────────────
-type ChallengeFilter = 'all' | 'correct' | 'wrong';
-
-interface PremiumChallenge {
-  _id: string;
-  title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
-  isCorrect: boolean;
-  date: string;
-  question: string;
-  childAnswer: string;
-  correctAnswer: string;
-  tip?: string;
+interface PremiumChallengesTabProps {
+  childName: string;
+  challengeHistory?: { _id: string; question?: string; isCorrect: boolean; submittedAt: string }[];
 }
 
-const MOCK_PREMIUM_CHALLENGES: PremiumChallenge[] = [
-  {
-    _id: 'p1', title: 'Quick Change', difficulty: 'Medium', isCorrect: false,
-    date: 'June 15, 2026',
-    question: 'You buy 3 biscuits at ₦150 each. You pay ₦500. What is your change?',
-    childAnswer: '₦50 change, 85% spent',
-    correctAnswer: '₦50 change, 90% spent',
-    tip: 'Always calculate total cost first: 3 × ₦150 = ₦450.',
-  },
-  {
-    _id: 'p2', title: 'Save ₦15,000', difficulty: 'Hard', isCorrect: true,
-    date: 'June 14, 2026',
-    question: 'You earn ₦2,000 weekly. Plan to save ₦15,000 in 8 weeks.',
-    childAnswer: '₦16,000 saved',
-    correctAnswer: '₦16,000 saved',
-  },
-  {
-    _id: 'p3', title: 'Budget Planning', difficulty: 'Easy', isCorrect: true,
-    date: 'June 13, 2026',
-    question: 'You have ₦5,000. Allocate 40% to food, 30% to transport, save the rest.',
-    childAnswer: '₦1,500 saved',
-    correctAnswer: '₦1,500 saved',
-  },
-  {
-    _id: 'p4', title: 'Team Cooperation', difficulty: 'Medium', isCorrect: false,
-    date: 'June 12, 2026',
-    question: 'Your group of 4 must share ₦2,400 equally. How much per person?',
-    childAnswer: '₦500',
-    correctAnswer: '₦600',
-    tip: 'Divide total evenly: ₦2,400 ÷ 4 = ₦600.',
-  },
-  {
-    _id: 'p5', title: 'Healthy Choices', difficulty: 'Hard', isCorrect: true,
-    date: 'June 11, 2026',
-    question: 'You have ₦3,000 for lunch this week (5 days). What is your daily budget?',
-    childAnswer: '₦600 per day',
-    correctAnswer: '₦600 per day',
-  },
-  {
-    _id: 'p6', title: 'Problem Solving', difficulty: 'Easy', isCorrect: false,
-    date: 'June 10, 2026',
-    question: 'A pencil costs ₦80. How many can you buy with ₦500?',
-    childAnswer: '7 pencils',
-    correctAnswer: '6 pencils',
-    tip: 'Floor division: ₦500 ÷ ₦80 = 6.25 → 6 pencils.',
-  },
-];
+const PremiumChallengesTab: React.FC<PremiumChallengesTabProps> = ({ childName, challengeHistory = [] }) => {
+  const [filter, setFilter] = useState<'all' | 'correct' | 'wrong'>('all');
+  const items = filter === 'all' ? challengeHistory
+    : filter === 'correct' ? challengeHistory.filter((c) => c.isCorrect)
+    : challengeHistory.filter((c) => !c.isCorrect);
 
-const difficultyStyle: Record<string, string> = {
-  Easy: 'bg-emerald-50 text-emerald-700',
-  Medium: 'bg-amber-50 text-amber-600',
-  Hard: 'bg-rose-50 text-rose-600',
-};
-
-interface PremiumChallengesTabProps { childName: string; }
-
-const PremiumChallengesTab: React.FC<PremiumChallengesTabProps> = ({ childName }) => {
-  const [filter, setFilter] = useState<ChallengeFilter>('all');
-  const items = filter === 'all' ? MOCK_PREMIUM_CHALLENGES
-    : filter === 'correct' ? MOCK_PREMIUM_CHALLENGES.filter((c) => c.isCorrect)
-    : MOCK_PREMIUM_CHALLENGES.filter((c) => !c.isCorrect);
-
-  const total = MOCK_PREMIUM_CHALLENGES.length;
-  const correct = MOCK_PREMIUM_CHALLENGES.filter((c) => c.isCorrect).length;
-  const wrong = MOCK_PREMIUM_CHALLENGES.filter((c) => !c.isCorrect).length;
+  const total = challengeHistory.length;
+  const correct = challengeHistory.filter((c) => c.isCorrect).length;
+  const wrong = challengeHistory.filter((c) => !c.isCorrect).length;
 
   return (
     <div className="flex flex-col flex-1 overflow-y-auto pb-4">
@@ -464,252 +885,670 @@ const PremiumChallengesTab: React.FC<PremiumChallengesTabProps> = ({ childName }
         <p className="text-xs text-slate-500 font-medium mt-0.5">Full history &amp; corrections</p>
       </div>
 
-      {/* Filter tabs */}
-      <div className="flex gap-2 px-5 mb-4">
-        {([['all', `All (${total})`], ['correct', `Correct (${correct})`], ['wrong', `Wrong (${wrong})`]] as [ChallengeFilter, string][]).map(([f, label]) => (
-          <button
-            key={f}
-            type="button"
-            onClick={() => setFilter(f)}
-            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              filter === f ? 'bg-[#B83806] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#B83806] hover:text-[#B83806]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {total > 0 ? (
+        <>
+          <div className="flex gap-2 px-5 mb-4">
+            {([['all', `All (${total})`], ['correct', `Correct (${correct})`], ['wrong', `Wrong (${wrong})`]] as const).map(([f, label]) => (
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFilter(f)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                  filter === f ? 'bg-[#B83806] text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:border-[#B83806] hover:text-[#B83806]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-      {/* Challenge cards */}
-      <div className="flex flex-col gap-4 px-5 pb-4">
-        {items.map((item) => (
-          <div key={item._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-            {/* Header row */}
-            <div className="flex items-start justify-between px-4 pt-4 pb-3">
-              <div>
-                <p className="text-sm font-bold text-slate-900 mb-1">{item.title}</p>
-                <div className="flex items-center gap-2">
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${difficultyStyle[item.difficulty]}`}>
-                    {item.difficulty}
+          <div className="flex flex-col gap-4 px-5 pb-4">
+            {items.map((item) => (
+              <div key={item._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden p-4">
+                <div className="flex items-start justify-between mb-2">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{item.question || 'Challenge Question'}</p>
+                    <p className="text-[11px] text-slate-400 font-medium mt-0.5">{item.submittedAt}</p>
+                  </div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${item.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'}`}>
+                    {item.isCorrect ? 'Correct' : 'Needs Review'}
                   </span>
-                  <span className="text-[11px] text-slate-400 font-medium">{item.date}</span>
                 </div>
               </div>
-              <span className={`flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ml-2 ${
-                item.isCorrect ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600'
-              }`}>
-                {item.isCorrect ? '✓' : '✕'} {item.isCorrect ? 'Correct' : 'Wrong'}
-              </span>
-            </div>
-
-            {/* Question text */}
-            <div className="px-4 pb-3">
-              <p className="text-xs text-slate-700 leading-relaxed">{item.question}</p>
-            </div>
-
-            {/* Child's answer */}
-            <div className="mx-4 mb-2 bg-slate-50 rounded-2xl px-3.5 py-2.5">
-              <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1">Child&apos;s Answer:</p>
-              <p className={`text-xs font-semibold ${item.isCorrect ? 'text-slate-800' : 'text-rose-500 line-through'}`}>
-                &quot;{item.childAnswer}&quot;
-              </p>
-            </div>
-
-            {/* Correct answer */}
-            <div className="mx-4 mb-2 bg-emerald-50 rounded-2xl px-3.5 py-2.5">
-              <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide mb-1">Correct Answer:</p>
-              <p className="text-xs font-semibold text-emerald-800">&quot;{item.correctAnswer}&quot;</p>
-            </div>
-
-            {/* Tip */}
-            {item.tip && (
-              <div className="mx-4 mb-4 bg-amber-50 rounded-2xl px-3.5 py-2.5 flex items-start gap-2.5">
-                <Lightbulb className="w-3.5 h-3.5 text-amber-500 stroke-[1.8] shrink-0 mt-0.5" />
-                <p className="text-xs text-amber-800 leading-relaxed">{item.tip}</p>
-              </div>
-            )}
-
-            {!item.tip && <div className="pb-2" />}
+            ))}
           </div>
-        ))}
-      </div>
-      {/* Suppress unused var */}
-      <span className="hidden">{childName}</span>
-    </div>
-  );
-};
-
-// ── CERTIFICATES TAB (FREE) ───────────────────────────────────────────────────
-interface FreeCertItem { _id: string; title: string; skillId?: { name: string }; issuedAt: string; }
-
-const MOCK_FREE_CERTS = [
-  { _id: 'cert1', title: 'Mental Math Master', skillName: 'Mental Math', issuedAt: '2023-10-12', emoji: '🧮', locked: false },
-  { _id: 'cert2', title: 'Finance Basics', skillName: 'Financial Literacy', issuedAt: '2023-10-08', emoji: '💰', locked: true },
-  { _id: 'cert3', title: 'Word Wizard', skillName: 'Language Arts', issuedAt: '2023-12-01', emoji: '✏️', locked: true },
-];
-const TOTAL_CERTS = 5; const EARNED_CERTS = 3;
-
-interface FreeCertificatesTabProps { childName: string; certificates: FreeCertItem[]; onUpgrade: () => void; }
-
-const FreeCertificatesTab: React.FC<FreeCertificatesTabProps> = ({ childName, certificates, onUpgrade }) => {
-  const hasBackend = certificates.length > 0;
-  const earnedCount = hasBackend ? certificates.length : EARNED_CERTS;
-  const progressPct = Math.round((earnedCount / TOTAL_CERTS) * 100);
-  const unlockedMock = MOCK_FREE_CERTS.filter((c) => !c.locked);
-  const lockedCount = hasBackend ? 0 : MOCK_FREE_CERTS.filter((c) => c.locked).length;
-
-  return (
-    <div className="flex flex-col flex-1 overflow-y-auto pb-4">
-      <div className="px-5 pt-2 pb-4">
-        <h2 className="text-xl font-extrabold text-slate-900">Certificates</h2>
-        <p className="text-xs text-slate-500 font-medium mt-0.5">{childName}&apos;s earned credentials</p>
-      </div>
-      <div className="mx-5 mb-4 bg-white rounded-3xl border border-slate-100 shadow-sm p-5">
-        <div className="flex flex-col items-center mb-4">
-          <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center mb-3">
-            <Award className="w-8 h-8 text-amber-500" />
+        </>
+      ) : (
+        <div className="flex flex-col items-center text-center py-10 px-6 mx-5 bg-white rounded-3xl border border-slate-100 shadow-sm mb-4">
+          <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-slate-400 mb-3">
+            <ListChecks className="w-6 h-6 stroke-[1.8]" />
           </div>
-          <p className="text-sm font-bold text-slate-900">{earnedCount} of {TOTAL_CERTS} certificates earned</p>
-        </div>
-        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-amber-400 rounded-full" style={{ width: `${progressPct}%` }} />
-        </div>
-      </div>
-
-      {/* Unlocked certs */}
-      <div className="flex flex-col gap-3 px-5 mb-4">
-        {(hasBackend ? certificates : unlockedMock).map((cert) => {
-          const title = 'title' in cert ? cert.title : '';
-          const emoji = 'emoji' in cert ? (cert as typeof MOCK_FREE_CERTS[0]).emoji : '🏆';
-          const dateStr = 'issuedAt' in cert ? cert.issuedAt : '';
-          return (
-            <div key={cert._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0 text-2xl">{emoji}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-900 truncate">{title}</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">
-                  {new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' })}
-                </p>
-              </div>
-              <button type="button" className="w-9 h-9 rounded-full bg-[#FFF1ED] flex items-center justify-center text-[#B83806] hover:bg-[#FBCBB7] transition-colors cursor-pointer shrink-0" aria-label="Download">
-                <Download className="w-4 h-4 stroke-[1.8]" />
-              </button>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Locked overlay */}
-      {!hasBackend && lockedCount > 0 && (
-        <div className="mx-5 mb-4 bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-          <div className="relative px-4 py-4" style={{ minHeight: '180px' }}>
-            <div className="blur-sm pointer-events-none select-none flex flex-col gap-3" aria-hidden>
-              {MOCK_FREE_CERTS.filter((c) => c.locked).map((cert) => (
-                <div key={cert._id} className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0 text-2xl">{cert.emoji}</div>
-                  <div><p className="text-sm font-bold text-slate-900">{cert.title}</p></div>
-                </div>
-              ))}
-            </div>
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-white/80 rounded-3xl px-6">
-              <div className="w-10 h-10 rounded-full bg-white border border-slate-200 shadow-sm flex items-center justify-center">
-                <Lock className="w-5 h-5 text-[#B83806] stroke-[1.8]" />
-              </div>
-              <p className="text-sm font-bold text-slate-800">{lockedCount} more locked</p>
-              <button type="button" onClick={onUpgrade} className="px-6 py-2.5 bg-[#B83806] rounded-full text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer">
-                Unlock with Premium
-              </button>
-            </div>
-          </div>
+          <p className="text-sm font-bold text-slate-800">No challenge history recorded yet</p>
+          <p className="text-xs text-slate-500 mt-1 max-w-xs">
+            Completed challenges and quiz submissions from {childName}&apos;s device will appear here.
+          </p>
         </div>
       )}
     </div>
   );
 };
 
-// ── CERTIFICATES TAB (PREMIUM) ────────────────────────────────────────────────
-const MOCK_PREMIUM_CERTS = [
-  { _id: 'cert1', title: 'Mental Math Master', skillName: 'Mental Math', date: 'Oct 12, 2023', emoji: '🧮', locked: false, lockReason: null },
-  { _id: 'cert2', title: 'Finance Basics', skillName: 'Financial Literacy', date: 'Nov 05, 2023', emoji: '💰', locked: false, lockReason: null },
-  { _id: 'cert3', title: 'Word Wizard', skillName: 'Language Arts', date: 'Dec 01, 2023', emoji: '✏️', locked: false, lockReason: null },
-  { _id: 'cert4', title: 'Public Speaking', skillName: 'Speaking & Comms', date: '', emoji: '🗣️', locked: true, lockReason: 'Level 5 required' },
-  { _id: 'cert5', title: 'Science Explorer', skillName: 'Science', date: '', emoji: '🔬', locked: true, lockReason: 'Level 7 required' },
-];
+// ── CERTIFICATES & ACHIEVEMENTS TAB ───────────────────────────────────────────
 
-interface PremiumCertificatesTabProps { childName: string; }
+/**
+ * Validates that a fileUrl uses HTTPS protocol before opening or rendering it as a link.
+ * Rejects insecure http:, javascript:, data:, file:, vbscript:, and malformed strings.
+ */
+function isSecureFileUrl(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  const trimmed = url.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 
-const PremiumCertificatesTab: React.FC<PremiumCertificatesTabProps> = ({ childName }) => {
-  const earned = MOCK_PREMIUM_CERTS.filter((c) => !c.locked).length;
-  const total = MOCK_PREMIUM_CERTS.length;
-  const pct = Math.round((earned / total) * 100);
+interface CertificateDetailsModalProps {
+  certificate: BackendCertificateItem | null;
+  childName: string;
+  onClose: () => void;
+}
+
+const CertificateDetailsModal: React.FC<CertificateDetailsModalProps> = ({
+  certificate,
+  childName,
+  onClose,
+}) => {
+  if (!certificate) return null;
+
+  const skillName =
+    typeof certificate.skillId === 'object' && certificate.skillId !== null
+      ? certificate.skillId.name || certificate.skillId.slug
+      : typeof certificate.skillId === 'string'
+      ? certificate.skillId
+      : null;
+
+  const formattedDate = certificate.issuedAt
+    ? new Date(certificate.issuedAt).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+        year: 'numeric',
+      })
+    : null;
+
+  const isSecure = isSecureFileUrl(certificate.fileUrl);
 
   return (
-    <div className="flex flex-col flex-1 overflow-y-auto pb-4">
-      <div className="px-5 pt-2 pb-4">
-        <h2 className="text-xl font-extrabold text-slate-900">Certificates</h2>
-        <p className="text-xs text-slate-500 font-medium mt-0.5">Tap any to view full certificate</p>
-      </div>
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in">
+      <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 flex flex-col items-center relative text-center">
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+          aria-label="Close"
+        >
+          <X className="w-5 h-5" />
+        </button>
 
-      {/* Progress card */}
-      <div className="mx-5 mb-4 bg-white rounded-3xl border border-slate-100 shadow-sm p-5">
-        <div className="flex flex-col items-center mb-4">
-          <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center mb-3">
-            <Award className="w-8 h-8 text-amber-500" />
-          </div>
-          <p className="text-sm font-bold text-slate-900">{earned} of {total} certificates earned</p>
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-100 to-amber-200 flex items-center justify-center mb-4 shadow-sm text-amber-600">
+          <Award className="w-8 h-8 stroke-[2.2]" />
         </div>
-        <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-          <div className="h-full bg-amber-400 rounded-full" style={{ width: `${pct}%` }} />
-        </div>
-      </div>
 
-      {/* Cert list */}
-      <div className="flex flex-col gap-3 px-5">
-        {MOCK_PREMIUM_CERTS.map((cert) => (
-          cert.locked ? (
-            <div key={cert._id} className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 flex items-center gap-4 opacity-70">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 flex items-center justify-center shrink-0 text-2xl grayscale">{cert.emoji}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-500 truncate">{cert.title}</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">Locked ({cert.lockReason})</p>
-              </div>
-              <Lock className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
+        <p className="text-[10px] font-black uppercase tracking-wider text-amber-600 bg-amber-50 px-3 py-1 rounded-full mb-2">
+          Verified Achievement
+        </p>
+
+        <h3 className="text-lg font-black text-slate-900 leading-snug mb-1">
+          {certificate.title}
+        </h3>
+
+        <p className="text-xs text-slate-500 font-medium mb-4">
+          Awarded to <span className="font-bold text-slate-800">{childName}</span>
+        </p>
+
+        <div className="w-full bg-slate-50 rounded-2xl p-4 text-left flex flex-col gap-2.5 mb-5 border border-slate-100 text-xs">
+          {skillName && (
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 font-medium">Skill Area</span>
+              <span className="font-bold text-slate-800">{skillName}</span>
             </div>
-          ) : (
-            <button key={cert._id} type="button" className="w-full text-left bg-white rounded-3xl border border-slate-100 shadow-sm p-4 flex items-center gap-4 hover:bg-slate-50 active:scale-[0.99] transition-all cursor-pointer">
-              <div className="w-12 h-12 rounded-2xl bg-amber-50 flex items-center justify-center shrink-0 text-2xl">{cert.emoji}</div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-slate-900 truncate">{cert.title}</p>
-                <p className="text-[11px] text-slate-400 font-medium mt-0.5">{cert.date}</p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-400 stroke-[2] shrink-0" />
-            </button>
-          )
-        ))}
+          )}
+
+          {formattedDate && (
+            <div className="flex items-center justify-between">
+              <span className="text-slate-400 font-medium">Date Earned</span>
+              <span className="font-bold text-slate-800">{formattedDate}</span>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between">
+            <span className="text-slate-400 font-medium">Certificate ID</span>
+            <span className="font-mono text-[10px] text-slate-600 bg-white px-2 py-0.5 rounded border border-slate-200 truncate max-w-[150px]">
+              {certificate._id}
+            </span>
+          </div>
+        </div>
+
+        {isSecure && certificate.fileUrl ? (
+          <a
+            href={certificate.fileUrl.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full py-3 px-4 rounded-2xl bg-[#B83806] text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors flex items-center justify-center gap-2 shadow-sm shadow-[#B83806]/20 cursor-pointer"
+          >
+            <Download className="w-4 h-4" />
+            <span>View / Download Document</span>
+          </a>
+        ) : (
+          <p className="text-[11px] text-slate-400 italic">
+            Official certificate record verified on Imole. Digital document generation is managed directly through the child app.
+          </p>
+        )}
       </div>
-      <span className="hidden">{childName}</span>
     </div>
   );
 };
 
+export interface CertificatesTabProps {
+  childName: string;
+  selectedChildId: string | null;
+  certificates: BackendCertificateItem[];
+  isLoadingCertificates: boolean;
+  certificatesError: string | null;
+  onRefreshCertificates: () => void;
+  shareCardData: ShareCardData | null;
+  shareCardError?: string | null;
+  isLoadingShareCard: boolean;
+  isPremium: boolean;
+  onUpgrade: () => void;
+  totalCompleted: number;
+  totalPoints: number;
+  currentStreak: number;
+  bestStreak: number;
+  certificatesCount: number;
+  topSkill: string | null;
+}
+
+const CertificatesView: React.FC<CertificatesTabProps> = ({
+  childName,
+  selectedChildId,
+  certificates,
+  isLoadingCertificates,
+  certificatesError,
+  onRefreshCertificates,
+  shareCardData,
+  shareCardError,
+  isLoadingShareCard,
+  isPremium,
+  onUpgrade,
+  totalCompleted,
+  totalPoints,
+  currentStreak,
+  bestStreak,
+  certificatesCount,
+  topSkill,
+}) => {
+  const [selectedCert, setSelectedCert] = useState<BackendCertificateItem | null>(null);
+
+  // Filter strictly by selectedChildId if childId is present on certificate items,
+  // ensuring the view displays only certificates belonging to the active child.
+  const childCertificates = useMemo(() => {
+    if (!selectedChildId) return certificates;
+    return certificates.filter((cert) => !cert.childId || cert.childId === selectedChildId);
+  }, [certificates, selectedChildId]);
+
+  return (
+    <div className="flex flex-col flex-1 overflow-y-auto pb-4">
+      <div className="px-5 pt-2 pb-3">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-xl font-extrabold text-slate-900">Certificates & Achievements</h2>
+            <p className="text-xs text-slate-500 font-medium mt-0.5">{childName}&apos;s verified credentials</p>
+          </div>
+          <button
+            type="button"
+            onClick={onRefreshCertificates}
+            disabled={isLoadingCertificates || isLoadingShareCard}
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer disabled:opacity-50"
+            aria-label="Refresh certificates and achievements"
+          >
+            <RefreshCw className={`w-4 h-4 ${isLoadingCertificates || isLoadingShareCard ? 'animate-spin text-[#B83806]' : ''}`} />
+          </button>
+        </div>
+      </div>
+
+      {/* Achievements Share Card Overview */}
+      <div className="mx-5 mb-4 bg-gradient-to-br from-amber-500 via-[#B83806] to-[#9A2F05] rounded-3xl p-5 text-white shadow-md relative overflow-hidden">
+        <div className="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-white/10 pointer-events-none blur-2xl" />
+
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-amber-200">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold tracking-wider text-amber-200">Achievements Card</p>
+              {isLoadingShareCard && !shareCardData ? (
+                <div className="h-4 w-24 bg-white/20 rounded animate-pulse mt-0.5" />
+              ) : (
+                <p className="text-sm font-black truncate max-w-[160px]">{shareCardData?.name || childName}</p>
+              )}
+            </div>
+          </div>
+          {topSkill && (
+            <span className="px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-xs text-[10px] font-bold text-amber-100 border border-white/20 truncate max-w-[120px]">
+              Top: {topSkill}
+            </span>
+          )}
+        </div>
+
+        {shareCardError && !shareCardData ? (
+          <p className="text-xs text-amber-100/80 italic mb-2">Detailed achievement metrics temporarily unavailable.</p>
+        ) : null}
+
+        <div className="grid grid-cols-3 gap-2 text-center">
+          <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5 border border-white/10">
+            <div className="flex items-center justify-center gap-1 text-amber-200 mb-0.5">
+              <Award className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Certs</span>
+            </div>
+            <p className="text-base font-black">{certificatesCount}</p>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5 border border-white/10">
+            <div className="flex items-center justify-center gap-1 text-amber-200 mb-0.5">
+              <Target className="w-3.5 h-3.5" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Tasks</span>
+            </div>
+            <p className="text-base font-black">{totalCompleted}</p>
+          </div>
+
+          <div className="bg-white/10 backdrop-blur-xs rounded-2xl p-2.5 border border-white/10">
+            <div className="flex items-center justify-center gap-1 text-amber-200 mb-0.5">
+              <Flame className="w-3.5 h-3.5 text-orange-300" />
+              <span className="text-[10px] font-bold uppercase tracking-wider">Streak</span>
+            </div>
+            <p className="text-base font-black">{currentStreak}d</p>
+          </div>
+        </div>
+
+        <div className="mt-3 pt-3 border-t border-white/15 flex items-center justify-between text-[11px] text-amber-100/90 font-medium px-1">
+          <span>Total Points: <strong className="text-white">{totalPoints}</strong></span>
+          <span>Best Streak: <strong className="text-white">{bestStreak} days</strong></span>
+        </div>
+      </div>
+
+      {/* Certificates Section Header */}
+      <div className="px-5 mb-2 flex items-center justify-between">
+        <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+          Earned Certificates ({childCertificates.length})
+        </p>
+      </div>
+
+      {/* Loading Skeletons */}
+      {isLoadingCertificates && childCertificates.length === 0 && (
+        <div className="flex flex-col gap-3 px-5 mb-4 animate-pulse">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="bg-white rounded-3xl border border-slate-100 p-4 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-slate-100 shrink-0" />
+              <div className="flex-1 min-w-0">
+                <div className="h-4 bg-slate-100 rounded w-3/4 mb-2" />
+                <div className="h-3 bg-slate-100 rounded w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Error State */}
+      {!isLoadingCertificates && certificatesError && (
+        <div className="mx-5 mb-4 bg-red-50 border border-red-200 rounded-3xl p-5 flex flex-col items-center text-center">
+          <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center text-red-600 mb-3">
+            <AlertCircle className="w-6 h-6" />
+          </div>
+          <p className="text-sm font-bold text-slate-900 mb-1">Failed to Load Certificates</p>
+          <p className="text-xs text-slate-600 mb-3 max-w-xs">{certificatesError}</p>
+          <button
+            type="button"
+            onClick={onRefreshCertificates}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#B83806] text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Try Again</span>
+          </button>
+        </div>
+      )}
+
+      {/* Empty State */}
+      {!isLoadingCertificates && !certificatesError && childCertificates.length === 0 && (
+        <div className="mx-5 mb-4 bg-white rounded-3xl border border-slate-100 shadow-sm p-6 flex flex-col items-center text-center">
+          <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center text-amber-500 mb-3">
+            <Award className="w-8 h-8 stroke-[1.8]" />
+          </div>
+          <h3 className="text-sm font-bold text-slate-900 mb-1">No Certificates Earned Yet</h3>
+          <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+            {childName} has not earned any certificates yet. Certificates are issued automatically as milestones and skill categories are completed in the child app.
+          </p>
+        </div>
+      )}
+
+      {/* Real Certificates List */}
+      {!isLoadingCertificates && childCertificates.length > 0 && (
+        <div className="flex flex-col gap-3 px-5 mb-4">
+          {childCertificates.map((cert) => {
+            const skillName =
+              typeof cert.skillId === 'object' && cert.skillId !== null
+                ? cert.skillId.name || cert.skillId.slug
+                : typeof cert.skillId === 'string'
+                ? cert.skillId
+                : null;
+
+            const formattedDate = cert.issuedAt
+              ? new Date(cert.issuedAt).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric',
+                })
+              : null;
+
+            const isSecure = isSecureFileUrl(cert.fileUrl);
+
+            return (
+              <div
+                key={cert._id}
+                onClick={() => setSelectedCert(cert)}
+                className="bg-white rounded-3xl border border-slate-100 shadow-sm p-4 flex items-center gap-3.5 hover:border-amber-200 active:scale-[0.99] transition-all cursor-pointer group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 group-hover:bg-amber-100 flex items-center justify-center shrink-0 text-amber-600 transition-colors">
+                  <Award className="w-6 h-6 stroke-[1.8]" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-bold text-slate-900 truncate group-hover:text-[#B83806] transition-colors">
+                    {cert.title}
+                  </p>
+                  <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400 font-medium">
+                    {skillName && <span className="truncate">{skillName}</span>}
+                    {skillName && formattedDate && <span>•</span>}
+                    {formattedDate && <span>{formattedDate}</span>}
+                  </div>
+                </div>
+                {isSecure && cert.fileUrl ? (
+                  <a
+                    href={cert.fileUrl.trim()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-9 h-9 rounded-full bg-[#FFF1ED] flex items-center justify-center text-[#B83806] hover:bg-[#FBCBB7] transition-colors cursor-pointer shrink-0"
+                    aria-label="Download Certificate"
+                  >
+                    <Download className="w-4 h-4 stroke-[2]" />
+                  </a>
+                ) : (
+                  <div className="w-9 h-9 rounded-full bg-slate-50 flex items-center justify-center text-slate-400 group-hover:text-slate-600 transition-colors shrink-0">
+                    <ChevronRight className="w-4 h-4 stroke-[2]" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Non-Premium Upgrade Banner */}
+      {!isPremium && (
+        <div className="mx-5 mb-4 bg-gradient-to-br from-[#FFF1ED] to-[#FFE4DC] border border-[#FBCBB7] rounded-3xl p-4.5 shadow-sm">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-9 h-9 rounded-full bg-[#B83806] text-white flex items-center justify-center shrink-0 shadow-sm">
+              <Crown className="w-4 h-4 text-amber-300" />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-900">Unlock All Learning Insights</p>
+              <p className="text-[11px] text-slate-600">Upgrade to Premium to link up to 10 children and set custom learning priorities.</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onUpgrade}
+            className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[#B83806] text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer shadow-sm shadow-[#B83806]/20"
+          >
+            Upgrade to Premium
+          </button>
+        </div>
+      )}
+
+      {/* Certificate Details Modal */}
+      <CertificateDetailsModal
+        certificate={selectedCert}
+        childName={childName}
+        onClose={() => setSelectedCert(null)}
+      />
+    </div>
+  );
+};
+
+export const FreeCertificatesTab: React.FC<CertificatesTabProps> = (props) => (
+  <CertificatesView {...props} />
+);
+
+export const PremiumCertificatesTab: React.FC<CertificatesTabProps> = (props) => (
+  <CertificatesView {...props} />
+);
+
 // ── SETTINGS TAB ──────────────────────────────────────────────────────────────
 interface SettingsTabProps {
+  parent: BackendParentUser | null;
   childName: string;
   isPremium: boolean;
+  entitlements: import('../../types/parentApi').ParentEntitlements;
+  childrenCount: number;
+  childrenList: LinkedChild[];
+  selectedChildId: string | null;
+  onSelectChild: (id: string) => void;
+  onOpenLinkModal: () => void;
   onLogout: () => void;
   onBackToChild: () => void;
   onChangePin: () => void;
   onUpgrade: () => void;
+  onCancelSubscription: () => Promise<void>;
+  isCancelling: boolean;
 }
 
-const SettingsTab: React.FC<SettingsTabProps> = ({ childName, isPremium, onLogout, onBackToChild, onChangePin, onUpgrade }) => (
+const SettingsTab: React.FC<SettingsTabProps> = ({
+  parent,
+  childName,
+  isPremium,
+  entitlements,
+  childrenCount,
+  childrenList,
+  selectedChildId,
+  onSelectChild,
+  onOpenLinkModal,
+  onLogout,
+  onBackToChild,
+  onChangePin,
+  onUpgrade,
+  onCancelSubscription,
+  isCancelling,
+}) => (
   <div className="flex flex-col flex-1 overflow-y-auto pb-4">
     <div className="px-5 pt-2 pb-4">
-      <h2 className="text-xl font-extrabold text-slate-900">Settings</h2>
-      <p className="text-xs text-slate-500 font-medium mt-0.5">Manage your account</p>
+      <h2 className="text-xl font-extrabold text-slate-900">Settings &amp; Account</h2>
+      <p className="text-xs text-slate-500 font-medium mt-0.5">Manage your parent profile, children, and subscription</p>
     </div>
 
-    {/* Premium upgrade card – hide if already premium */}
+    {/* Parent Account Card */}
+    <div className="mx-5 mb-5 bg-white rounded-3xl border border-slate-100 p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">PARENT ACCOUNT</span>
+        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <ShieldCheck className="w-3 h-3 stroke-[2.5]" />
+          Active Session
+        </span>
+      </div>
+
+      <div className="flex items-center gap-3.5">
+        <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#B83806] to-[#e64a19] flex items-center justify-center text-white text-xl font-black shadow-md shadow-[#B83806]/20 shrink-0">
+          {(parent?.name || 'Parent').charAt(0).toUpperCase()}
+        </div>
+        <div className="min-w-0 flex-1">
+          <h3 className="text-base font-extrabold text-slate-900 truncate">
+            {parent?.name || 'Parent Account'}
+          </h3>
+          {parent?.email && (
+            <p className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 truncate">
+              <Mail className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span className="truncate">{parent.email}</span>
+            </p>
+          )}
+          {parent?.phone && (
+            <p className="flex items-center gap-1.5 text-xs text-slate-500 mt-0.5 truncate">
+              <Phone className="w-3.5 h-3.5 shrink-0 text-slate-400" />
+              <span>{parent.phone}</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+
+    {/* Linked Children Card */}
+    <div className="mx-5 mb-5 bg-white rounded-3xl border border-slate-100 p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+          LINKED CHILDREN ({childrenCount})
+        </span>
+        <button
+          type="button"
+          onClick={onOpenLinkModal}
+          className="inline-flex items-center gap-1 text-xs font-bold text-[#B83806] hover:text-[#9A2F05] transition-colors cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          <span>Link Child</span>
+        </button>
+      </div>
+
+      {childrenList.length > 0 ? (
+        <div className="flex flex-col gap-2.5">
+          {childrenList.map((c) => {
+            const isSelected = c._id === selectedChildId;
+            return (
+              <div
+                key={c._id}
+                className={`flex items-center justify-between p-3 rounded-2xl border transition-all ${
+                  isSelected ? 'bg-[#FFF8F6] border-[#FBCBB7]' : 'bg-slate-50 border-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-sm shrink-0 ${
+                    isSelected ? 'bg-[#B83806] text-white shadow-xs' : 'bg-slate-200 text-slate-700'
+                  }`}>
+                    {c.name.charAt(0).toUpperCase()}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 truncate">{c.name}</p>
+                    <p className="text-[10px] text-slate-500 truncate">
+                      {c.UserName ? `@${c.UserName}` : ''} {c.age ? `• Age ${c.age}` : ''}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {isSelected ? (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-[#FFF1ED] text-[#B83806] border border-[#FBCBB7]">
+                      Viewing
+                    </span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onSelectChild(c._id)}
+                      className="px-2.5 py-1 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:border-[#B83806] hover:text-[#B83806] transition-colors cursor-pointer"
+                    >
+                      Switch
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="text-center py-4 px-2">
+          <p className="text-xs font-semibold text-slate-700">No children linked to this parent account</p>
+          <p className="text-[11px] text-slate-400 mt-0.5 mb-3">
+            Connect your child&apos;s device using their 6-character linking code.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenLinkModal}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#B83806] text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer shadow-xs"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Link Child Device</span>
+          </button>
+        </div>
+      )}
+    </div>
+
+    {/* Plan Summary Card */}
+    <div className="mx-5 mb-5 bg-white rounded-3xl border border-slate-100 p-5 shadow-sm">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">SUBSCRIPTION PLAN</span>
+        <span className={`px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${
+          isPremium ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-slate-100 text-slate-600'
+        }`}>
+          {isPremium ? 'Premium Active' : 'Freemium Plan'}
+        </span>
+      </div>
+
+      <div className="flex items-baseline justify-between">
+        <div>
+          <h3 className="text-base font-extrabold text-slate-900">
+            {isPremium ? 'Family Premium' : 'Free Starter'}
+          </h3>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {childrenCount} of {entitlements.maxChildren} allowed child slot{entitlements.maxChildren > 1 ? 's' : ''} used
+          </p>
+        </div>
+        {!isPremium && (
+          <button
+            type="button"
+            onClick={onUpgrade}
+            className="px-3.5 py-2 rounded-xl bg-[#B83806] text-white text-xs font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer"
+          >
+            Upgrade
+          </button>
+        )}
+      </div>
+
+      {/* Cancellation with Grace Period Notice */}
+      {entitlements.isCancelledWithGracePeriod && entitlements.expiresAt && (
+        <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs leading-relaxed">
+          <p className="font-bold">Cancellation Scheduled</p>
+          <p className="text-[11px] text-amber-700 mt-0.5">
+            Your auto-renewal is cancelled. Full Premium access remains active until your current period ends on{' '}
+            <span className="font-bold">{new Date(entitlements.expiresAt).toLocaleDateString()}</span>.
+          </p>
+        </div>
+      )}
+
+      {/* Cancel Auto-Renewal Button for Active Premium */}
+      {isPremium && !entitlements.isCancelledWithGracePeriod && (
+        <div className="mt-4 pt-3 border-t border-slate-100">
+          <button
+            type="button"
+            disabled={isCancelling}
+            onClick={onCancelSubscription}
+            className="text-xs font-semibold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer disabled:opacity-60"
+          >
+            {isCancelling ? 'Cancelling renewal...' : 'Cancel automatic renewal'}
+          </button>
+        </div>
+      )}
+    </div>
+
+    {/* Freemium Upgrade Banner */}
     {!isPremium && (
       <button
         type="button"
@@ -724,33 +1563,20 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ childName, isPremium, onLogou
           <ArrowRight className="w-5 h-5 text-white/70 mt-1 stroke-[2]" />
         </div>
         <h3 className="text-white font-bold text-base mb-1">Upgrade to Premium</h3>
-        <p className="text-white/80 text-xs font-medium">Unlock deep skill insights &amp; full history.</p>
+        <p className="text-white/80 text-xs font-medium">Link multiple children &amp; personalize focus areas.</p>
       </button>
     )}
 
-    {/* Premium active badge */}
-    {isPremium && (
-      <div className="mx-5 mb-5 bg-amber-50 border border-amber-100 rounded-3xl p-4 flex items-center gap-3">
-        <div className="w-9 h-9 rounded-xl bg-[#B83806] flex items-center justify-center shrink-0">
-          <Crown className="w-5 h-5 text-amber-300" />
-        </div>
-        <div>
-          <p className="text-sm font-bold text-slate-900">Premium Active</p>
-          <p className="text-xs text-slate-500 font-medium mt-0.5">All features unlocked for {childName}.</p>
-        </div>
-      </div>
-    )}
-
-    {/* Account section */}
+    {/* Account actions */}
     <div className="mx-5 mb-4">
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">ACCOUNT</p>
+      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">SECURITY &amp; ACCESS</p>
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
         <button type="button" onClick={onChangePin} className="w-full flex items-center justify-between px-4 py-4 hover:bg-slate-50 active:bg-slate-100 transition-colors cursor-pointer border-b border-slate-50">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#FFF1ED] flex items-center justify-center">
               <Lock className="w-4 h-4 text-[#B83806] stroke-[1.8]" />
             </div>
-            <span className="text-sm font-semibold text-slate-900">Change PIN</span>
+            <span className="text-sm font-semibold text-slate-900">Change Parent PIN</span>
           </div>
           <ArrowRight className="w-4 h-4 text-slate-400 stroke-[2]" />
         </button>
@@ -765,19 +1591,22 @@ const SettingsTab: React.FC<SettingsTabProps> = ({ childName, isPremium, onLogou
 
     {/* Viewing pill */}
     <div className="mx-5 mb-4">
-      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">VIEWING</p>
+      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">CURRENTLY VIEWING</p>
       <div className="bg-white rounded-3xl border border-slate-100 shadow-sm px-4 py-3 flex items-center gap-3">
         <div className="w-8 h-8 rounded-full bg-gradient-to-br from-slate-300 to-slate-400 flex items-center justify-center text-white text-sm font-bold">
-          {childName.charAt(0).toUpperCase()}
+          {childName ? childName.charAt(0).toUpperCase() : 'C'}
         </div>
-        <span className="text-sm font-semibold text-slate-900">{childName}</span>
+        <div className="min-w-0 flex-1">
+          <p className="text-xs font-bold text-slate-900 truncate">{childName}</p>
+          <p className="text-[10px] text-slate-400">Child learning dashboard</p>
+        </div>
       </div>
     </div>
 
     <div className="mx-5 mt-2">
       <button type="button" onClick={onLogout} className="w-full py-4 rounded-2xl border-2 border-rose-200 text-rose-600 font-bold text-sm flex items-center justify-center gap-2 hover:bg-rose-50 active:scale-[0.99] transition-all cursor-pointer">
         <LogOut className="w-4 h-4 stroke-[2]" />
-        <span>Logout</span>
+        <span>Logout Parent Account</span>
       </button>
     </div>
   </div>
@@ -789,37 +1618,105 @@ export const ParentDashboardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('home');
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [isFocusModalOpen, setIsFocusModalOpen] = useState(false);
-  const [isPremium] = useState<boolean>(getIsPremium);
-  const [currentFocus, setCurrentFocus] = useState<string>(
-    () => localStorage.getItem('imole_v1_parent_focus') || 'Basic Finance'
-  );
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const {
+    parent,
     selectedChild,
+    selectedChildId,
+    setSelectedChildId,
     children,
     progressData,
+    progressError,
+    shareCardData,
+    shareCardError,
     certificates,
+    certificatesError,
     challengeHistory,
     isLoadingProgress,
+    isLoadingShareCard,
+    isLoadingCertificates,
     refreshProgress,
+    refreshShareCard,
+    refreshCertificates,
     logout,
+    entitlements,
+    focusAreas,
+    setChildFocusArea,
+    cancelSubscription,
   } = useParent();
 
-  const childName = progressData?.child?.name || selectedChild?.name || 'Tobi Adeyemi';
+  const isPremium = entitlements.isPremium;
+  const currentFocus = (selectedChild?._id && focusAreas[selectedChild._id]) || 'Basic Finance';
 
-  const backendCompleted = progressData?.skills?.reduce((acc, s) => acc + (s.challengesCompleted || 0), 0);
-  const completedCount = backendCompleted && backendCompleted > 0 ? backendCompleted : 12;
-  const totalPoints = progressData?.skills?.reduce((acc, s) => acc + (s.score || 0), 0);
-  const avgScore = completedCount > 0
-    ? ((totalPoints || completedCount * 8) / completedCount / 2).toFixed(1)
-    : '4.2';
+  const childName =
+    progressData?.child?.name ||
+    (progressData?.child as any)?.UserName ||
+    selectedChild?.name ||
+    (selectedChild as any)?.UserName ||
+    (children.length > 0 ? (children[0].name || (children[0] as any).UserName) : 'No Child Linked');
+
+  // Real progress metrics directly from backend response (no mock defaults)
+  const skillsList = progressData?.skills || [];
+  const skillsTotalCompleted = skillsList.reduce((acc, s) => acc + (s.challengesCompleted || 0), 0);
+  const skillsTotalPoints = skillsList.reduce((acc, s) => acc + (s.score || 0), 0);
+
+  // Harmonized single source of truth across Home and Certificates tabs
+  const totalCompleted = shareCardData?.totalCompleted ?? skillsTotalCompleted;
+  const totalPoints = shareCardData?.totalPoints ?? skillsTotalPoints;
+  const currentStreak =
+    typeof progressData?.streak?.current === 'number'
+      ? progressData.streak.current
+      : typeof shareCardData?.currentStreak === 'number'
+      ? shareCardData.currentStreak
+      : 0;
+  const bestStreak =
+    typeof progressData?.streak?.best === 'number'
+      ? progressData.streak.best
+      : typeof shareCardData?.bestStreak === 'number'
+      ? shareCardData.bestStreak
+      : 0;
+  const certificatesCount = shareCardData?.certificatesEarned ?? certificates.length;
+
+  const topSkill = useMemo(() => {
+    if (shareCardData?.topSkill) return shareCardData.topSkill;
+    if (skillsList.length === 0) return null;
+    const top = [...skillsList].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+    return top?.score && top.score > 0 ? (top.skill?.name || top.skill?.slug || null) : null;
+  }, [shareCardData?.topSkill, skillsList]);
+
+  const recentSubmissions = ((progressData as any)?.recentSubmissions as any[]) ||
+                            ((progressData as any)?.submissions as any[]) ||
+                            challengeHistory ||
+                            [];
 
   const handleLogout = () => { logout(); ParentProfileService.resetProfile(); navigate('/parent/auth'); };
   const handleUpgrade = () => navigate('/parent/premium');
 
+  const handleCancelSubscription = async () => {
+    if (!window.confirm('Are you sure you want to cancel auto-renewal? You will keep Premium access until your current period ends.')) {
+      return;
+    }
+    setIsCancelling(true);
+    try {
+      await cancelSubscription();
+    } finally {
+      setIsCancelling(false);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-[#FFF8F6] flex flex-col font-sans select-none max-w-sm mx-auto">
-      <DashboardHeader childName={childName} isPremium={isPremium} onUpgrade={handleUpgrade} />
+      <DashboardHeader
+        parent={parent}
+        childName={childName}
+        isPremium={isPremium}
+        onUpgrade={handleUpgrade}
+        childrenList={children}
+        selectedChildId={selectedChildId}
+        onSelectChild={setSelectedChildId}
+        onOpenLinkModal={() => setIsLinkModalOpen(true)}
+      />
 
       {/* Link child banner */}
       {children.length === 0 && (
@@ -835,36 +1732,85 @@ export const ParentDashboardPage: React.FC = () => {
       )}
 
       <div className="flex-1 overflow-hidden flex flex-col">
-        {activeTab === 'home' && (isPremium
-          ? (
+        {activeTab === 'home' && (
+          children.length === 0 ? (
+            <EmptyChildrenState onOpenLinkModal={() => setIsLinkModalOpen(true)} />
+          ) : isPremium ? (
             <PremiumHomeTab
               childName={childName}
-              completedCount={completedCount}
-              avgScore={avgScore}
+              totalCompleted={totalCompleted}
+              totalPoints={totalPoints}
+              currentStreak={currentStreak}
+              bestStreak={bestStreak}
+              skills={skillsList}
+              recentSubmissions={recentSubmissions}
               isLoadingProgress={isLoadingProgress}
+              progressError={progressError}
               onRefresh={refreshProgress}
               currentFocus={currentFocus}
               onOpenFocusModal={() => setIsFocusModalOpen(true)}
             />
+          ) : (
+            <FreeHomeTab
+              childName={childName}
+              totalCompleted={totalCompleted}
+              totalPoints={totalPoints}
+              currentStreak={currentStreak}
+              bestStreak={bestStreak}
+              skills={skillsList}
+              recentSubmissions={recentSubmissions}
+              isLoadingProgress={isLoadingProgress}
+              progressError={progressError}
+              onRefresh={refreshProgress}
+              onUpgrade={handleUpgrade}
+            />
           )
-          : <FreeHomeTab childName={childName} completedCount={completedCount} avgScore={avgScore} isLoadingProgress={isLoadingProgress} onRefresh={refreshProgress} onUpgrade={handleUpgrade} />
         )}
         {activeTab === 'challenges' && (isPremium
-          ? <PremiumChallengesTab childName={childName} />
+          ? <PremiumChallengesTab childName={childName} challengeHistory={challengeHistory} />
           : <FreeChallengesTab childName={childName} challengeHistory={challengeHistory} onUpgrade={handleUpgrade} />
         )}
-        {activeTab === 'certificates' && (isPremium
-          ? <PremiumCertificatesTab childName={childName} />
-          : <FreeCertificatesTab childName={childName} certificates={certificates} onUpgrade={handleUpgrade} />
+        {activeTab === 'certificates' && (
+          <CertificatesView
+            childName={childName}
+            selectedChildId={selectedChildId}
+            certificates={certificates}
+            isLoadingCertificates={isLoadingCertificates}
+            certificatesError={certificatesError}
+            onRefreshCertificates={() => {
+              refreshCertificates();
+              refreshShareCard();
+            }}
+            shareCardData={shareCardData}
+            shareCardError={shareCardError}
+            isLoadingShareCard={isLoadingShareCard}
+            isPremium={isPremium}
+            onUpgrade={handleUpgrade}
+            totalCompleted={totalCompleted}
+            totalPoints={totalPoints}
+            currentStreak={currentStreak}
+            bestStreak={bestStreak}
+            certificatesCount={certificatesCount}
+            topSkill={topSkill}
+          />
         )}
         {activeTab === 'settings' && (
           <SettingsTab
+            parent={parent}
             childName={childName}
             isPremium={isPremium}
+            entitlements={entitlements}
+            childrenCount={children.length}
+            childrenList={children}
+            selectedChildId={selectedChildId}
+            onSelectChild={setSelectedChildId}
+            onOpenLinkModal={() => setIsLinkModalOpen(true)}
             onLogout={handleLogout}
             onBackToChild={() => navigate('/child/dashboard')}
             onChangePin={() => navigate('/parent/set-pin')}
             onUpgrade={handleUpgrade}
+            onCancelSubscription={handleCancelSubscription}
+            isCancelling={isCancelling}
           />
         )}
       </div>
@@ -879,8 +1825,9 @@ export const ParentDashboardPage: React.FC = () => {
           currentFocus={currentFocus}
           onClose={() => setIsFocusModalOpen(false)}
           onConfirm={(skill: FocusSkill) => {
-            setCurrentFocus(skill.name);
-            localStorage.setItem('imole_v1_parent_focus', skill.name);
+            if (selectedChild?._id) {
+              setChildFocusArea(selectedChild._id, skill.name);
+            }
             setIsFocusModalOpen(false);
             navigate('/parent/focus/success', { state: { skillName: skill.name, childName } });
           }}

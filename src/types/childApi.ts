@@ -1,17 +1,21 @@
 import type { SupportedLanguage } from './i18n';
 
 export interface CreateChildPayload {
-  name: string;
-  age: number;
-  preferredLanguage: SupportedLanguage;
+  FirstName: string;
+  LastName?: string;
+  UserName: string;
+  age?: number;
+  ageRange?: string;
+  preferredLanguage?: SupportedLanguage;
 }
 
 export interface CreateChildResponse {
   success: boolean;
   childId: string;
-  anonymousUsername: string;
+  UserName: string;
   token: string;
   message?: string;
+  anonymousUsername?: string;
 }
 
 export interface BackendChild {
@@ -20,6 +24,7 @@ export interface BackendChild {
   age: number;
   preferredLanguage: SupportedLanguage;
   anonymousUsername: string;
+  UserName?: string;
   createdAt: string;
   updatedAt: string;
   __v?: number;

@@ -44,8 +44,58 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
   const navigate = useNavigate();
   const { language } = useLanguage();
 
-  const [selectedOptionId, setSelectedOptionId] = useState<string>('');
-  const [textResponse, setTextResponse] = useState<string>('');
+  const DRAFT_KEY = `imole_challenge_draft_${challenge.id}`;
+
+  const [selectedOptionId, setSelectedOptionId] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(`imole_challenge_draft_${challenge.id}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.selectedOptionId || '';
+      }
+    } catch {
+      /* ignore */
+    }
+    return '';
+  });
+
+  const [textResponse, setTextResponse] = useState<string>(() => {
+    try {
+      const saved = localStorage.getItem(`imole_challenge_draft_${challenge.id}`);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return parsed.textResponse || '';
+      }
+    } catch {
+      /* ignore */
+    }
+    return '';
+  });
+
+  // Save draft whenever user types or selects an option
+  const handleOptionSelect = (optId: string) => {
+    setSelectedOptionId(optId);
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ selectedOptionId: optId, textResponse, updatedAt: Date.now() })
+      );
+    } catch {
+      /* ignore storage errors */
+    }
+  };
+
+  const handleTextChange = (text: string) => {
+    setTextResponse(text);
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({ selectedOptionId, textResponse: text, updatedAt: Date.now() })
+      );
+    } catch {
+      /* ignore storage errors */
+    }
+  };
 
   /* ── Localised strings ── */
   const scenario = challenge.scenario[language] || challenge.scenario.en;
@@ -62,6 +112,14 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
 
   const handleSubmit = () => {
     if (!isFormValid || isSubmitting) return;
+
+    // Clear saved draft on submit
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      /* ignore */
+    }
+
     if (challenge.type === 'mcq') {
       const opt = challenge.options?.find((o) => o.id === selectedOptionId);
       const text = opt ? (opt.text[language] || opt.text.en) : '';
@@ -137,7 +195,7 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
                     isSelected ? 'bg-[#FFF1ED]' : 'bg-white hover:bg-[#FFF8F6]',
                     !isLast ? 'border-b border-[#F5EBE8]' : '',
                   ].join(' ')}
-                  onClick={() => setSelectedOptionId(option.id)}
+                  onClick={() => handleOptionSelect(option.id)}
                 >
                   {/* Radio circle */}
                   <div
@@ -178,7 +236,7 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
             </label>
             <textarea
               value={textResponse}
-              onChange={(e) => setTextResponse(e.target.value)}
+              onChange={(e) => handleTextChange(e.target.value)}
               rows={5}
               placeholder="Write your thoughtful answer here…"
               className={[

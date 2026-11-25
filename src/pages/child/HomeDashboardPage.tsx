@@ -95,14 +95,14 @@ export const HomeDashboardPage: React.FC = () => {
   const challengeScenario =
     challenge.scenario[language] ?? challenge.scenario.en;
 
-  // Average score: totalPoints / totalCompleted or default 4.2
+  // Average score: totalPoints / totalCompleted or default 0.0
   const avgScore =
     progress.totalCompleted > 0
       ? (progress.totalPoints / progress.totalCompleted / 10).toFixed(1)
-      : '4.2';
+      : '0.0';
 
-  const userRank = currentUserEntry?.rank ?? 8;
-  const completedCount = progress.totalCompleted > 0 ? progress.totalCompleted : 12;
+  const userRank = currentUserEntry?.rank ?? (profile ? 1 : '-');
+  const completedCount = progress.totalCompleted ?? 0;
 
   return (
     <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-5 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
@@ -144,7 +144,7 @@ export const HomeDashboardPage: React.FC = () => {
 
             <div className="flex items-baseline mt-1">
               <span className="text-4xl font-black text-[#682006] leading-none">
-                {streak.currentStreak || 5}
+                {streak.currentStreak ?? 0}
               </span>
               <span className="text-xl font-bold text-[#682006] ml-2">
                 days
@@ -156,7 +156,7 @@ export const HomeDashboardPage: React.FC = () => {
             </p>
 
             {/* Streak Milestones */}
-            <StreakTrack current={streak.currentStreak || 5} />
+            <StreakTrack current={streak.currentStreak ?? 0} />
           </div>
         </div>
 

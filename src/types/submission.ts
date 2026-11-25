@@ -12,6 +12,7 @@ export interface ChallengeSubmission {
   score: number;
   timestamp: string;
   timeSpentSeconds?: number;
+  isSynced?: boolean;
 }
 
 export interface SubmissionFeedback {
@@ -22,5 +23,6 @@ export interface SubmissionFeedback {
   newStreak: number;
   bestStreak: number;
   isStreakMilestone: boolean;
+  isSynced?: boolean;
 }
 

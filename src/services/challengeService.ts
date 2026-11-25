@@ -26,10 +26,16 @@ function resolveSkillId(backendSkillId: string): SkillId {
       if (found) {
         const slugMap: Record<string, SkillId> = {
           mental_math: 'mental-math-logic',
+          'mental-math': 'mental-math-logic',
+          'mental-math-logic': 'mental-math-logic',
           persuasive_speaking: 'persuasive-speaking',
+          'persuasive-speaking': 'persuasive-speaking',
           financial_literacy: 'financial-literacy',
+          'financial-literacy': 'financial-literacy',
           creative_problem_solving: 'creative-problem-solving',
+          'creative-problem-solving': 'creative-problem-solving',
           emotional_intelligence: 'emotional-intelligence',
+          'emotional-intelligence': 'emotional-intelligence',
         };
         return slugMap[found.slug] ?? 'creative-problem-solving';
       }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import {
   ArrowLeft,
   Mail,
@@ -7,24 +7,43 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
+  Loader2,
+  CheckCircle2,
 } from 'lucide-react';
 import { ParentProfileService } from '../../services/parentProfileService';
+import { useParent } from '../../hooks/useParent';
 
 export const ParentLoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useParent();
 
-  const [email, setEmail] = useState('');
+  const stateData = location.state as {
+    email?: string;
+    message?: string;
+    verified?: boolean;
+  } | null;
+
+  const [email, setEmail] = useState(stateData?.email || '');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(
+    stateData?.message || (stateData?.verified ? 'Email verified! Please sign in.' : null)
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnverifiedEmail(null);
+    setSuccessNotice(null);
 
-    if (!email.trim()) {
-      setError('Please enter your email address.');
+    const trimmedEmail = email.trim().toLowerCase();
+
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError('Please enter a valid email address.');
       return;
     }
     if (!password) {
@@ -34,36 +53,41 @@ export const ParentLoginPage: React.FC = () => {
 
     setIsSubmitting(true);
 
-    // Short artificial delay so the button feels responsive
-    setTimeout(() => {
-      const stored = ParentProfileService.getProfile();
+    try {
+      const res = await login({
+        email: trimmedEmail,
+        password,
+      });
 
-      if (!stored) {
-        // No account — save this as the profile and proceed (demo mode)
+      if (res.success && res.token) {
+        const existing = ParentProfileService.getProfile();
         ParentProfileService.saveProfile({
-          parentName: 'Parent',
-          email: email.trim().toLowerCase(),
-          preferredLanguage: 'en',
+          parentName: res.parent?.name || existing?.parentName || 'Parent',
+          email: trimmedEmail,
+          preferredLanguage: existing?.preferredLanguage || 'en',
           isEmailVerified: true,
         });
         ParentProfileService.unlockSession();
-        navigate('/parent');
-        return;
-      }
 
-      // If a profile exists, loosely match email (or accept any for demo)
-      const emailMatch =
-        !stored.email ||
-        stored.email.toLowerCase() === email.trim().toLowerCase();
-
-      if (emailMatch) {
-        ParentProfileService.unlockSession();
-        navigate('/parent');
+        navigate('/parent', { replace: true });
       } else {
-        setError('Incorrect email or password. Please try again.');
-        setIsSubmitting(false);
+        const errorMsg = res.message || 'Login failed. Please check your credentials.';
+        setError(errorMsg);
+
+        // Check if error is due to unverified email (403 forbidden or message mentioning verification)
+        if (
+          errorMsg.toLowerCase().includes('verif') ||
+          errorMsg.toLowerCase().includes('not verified')
+        ) {
+          setUnverifiedEmail(trimmedEmail);
+        }
       }
-    }, 400);
+    } catch (err: unknown) {
+      const message = (err as Error)?.message || 'An error occurred during login.';
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -91,6 +115,14 @@ export const ParentLoginPage: React.FC = () => {
           </p>
         </div>
 
+        {/* Success Notice if coming from email verification */}
+        {successNotice && (
+          <div className="flex items-center gap-2 p-3.5 mb-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+            <span>{successNotice}</span>
+          </div>
+        )}
+
         {/* Form */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="bg-white rounded-3xl px-5 py-6 border border-slate-100 shadow-sm flex flex-col gap-4 text-left">
@@ -105,10 +137,12 @@ export const ParentLoginPage: React.FC = () => {
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => { setEmail(e.target.value); setError(null); }}
+                  onChange={(e) => { setEmail(e.target.value); setError(null); setUnverifiedEmail(null); }}
                   placeholder="parent@example.com"
                   autoComplete="email"
-                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300 disabled:opacity-60"
+                  required
                 />
               </div>
             </div>
@@ -120,7 +154,7 @@ export const ParentLoginPage: React.FC = () => {
                   Password
                 </label>
                 <Link
-                  to="/parent/auth"
+                  to="/parent/forgot-pin"
                   className="text-[11px] font-bold text-[#B83806] hover:underline"
                 >
                   Forgot?
@@ -134,12 +168,15 @@ export const ParentLoginPage: React.FC = () => {
                   onChange={(e) => { setPassword(e.target.value); setError(null); }}
                   placeholder="Your password"
                   autoComplete="current-password"
-                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300 disabled:opacity-60"
+                  required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  tabIndex={-1}
                 >
                   {showPassword
                     ? <EyeOff className="w-4 h-4 stroke-[1.8]" />
@@ -149,9 +186,20 @@ export const ParentLoginPage: React.FC = () => {
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{error}</span>
+              <div className="flex flex-col gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+                {unverifiedEmail && (
+                  <button
+                    type="button"
+                    onClick={() => navigate('/parent/verify-email', { state: { email: unverifiedEmail } })}
+                    className="self-start mt-1 px-3 py-1.5 rounded-lg bg-[#B83806] text-white text-[11px] font-bold hover:bg-[#9A2F05] transition-colors cursor-pointer"
+                  >
+                    Verify Email Now →
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -160,14 +208,21 @@ export const ParentLoginPage: React.FC = () => {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+            className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
           >
-            <span>{isSubmitting ? 'Signing in...' : 'Log In'}</span>
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Signing in...</span>
+              </>
+            ) : (
+              <span>Log In</span>
+            )}
           </button>
 
           <p className="text-center text-sm text-slate-500">
             Don&apos;t have an account?{' '}
-            <Link to="/parent/auth" className="font-bold text-[#B83806] hover:underline">
+            <Link to="/parent/register" className="font-bold text-[#B83806] hover:underline">
               Register here
             </Link>
           </p>

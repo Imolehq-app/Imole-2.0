@@ -6,6 +6,7 @@ import { useLanguage } from '../../hooks/useLanguage';
 import type { SupportedLanguage } from '../../types/i18n';
 import type { AgeGroup } from '../../types/profile';
 import { generateAnonymousNickname } from '../../utils/avatarUtils';
+import { ChildApiClient } from '../../services/api/childApiClient';
 
 export const AboutYourselfPage: React.FC = () => {
   const navigate = useNavigate();
@@ -91,7 +92,7 @@ export const AboutYourselfPage: React.FC = () => {
 
     setIsSubmitting(true);
     try {
-      if (profile && profile.id) {
+      if (profile && profile.id && ChildApiClient.hasToken()) {
         await updateProfile({
           name: cleanFullName,
           firstName: cleanFirst,
@@ -129,7 +130,7 @@ export const AboutYourselfPage: React.FC = () => {
   return (
     <div className="flex-1 min-h-screen bg-[#FFFDFB] flex flex-col justify-start items-center py-6 px-5 sm:px-8 md:py-12 select-none font-sans animate-in fade-in duration-300">
       <div className="w-full max-w-[440px] md:max-w-[480px] flex flex-col text-left">
-        
+
         {/* ── Top Navigation Bar (Back Arrow) ── */}
         <div className="flex items-center justify-between mb-4 sm:mb-6">
           <button
@@ -160,7 +161,7 @@ export const AboutYourselfPage: React.FC = () => {
 
         {/* ── Form Fields ── */}
         <form onSubmit={handleSubmit} className="flex flex-col gap-5 sm:gap-6">
-          
+
           {/* Row 1: First name & Last name side by side (2 columns) */}
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             {/* First name */}
@@ -229,11 +230,10 @@ export const AboutYourselfPage: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedAgeGroup(opt.id)}
-                    className={`h-12 sm:h-13 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${
-                      isSelected
+                    className={`h-12 sm:h-13 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${isSelected
                         ? 'bg-[#FEF6D8] border-2 border-[#A73605] text-[#1C1917] font-bold shadow-xs scale-[1.01]'
                         : 'bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] hover:border-amber-400 active:scale-95'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -255,11 +255,10 @@ export const AboutYourselfPage: React.FC = () => {
                     key={opt.id}
                     type="button"
                     onClick={() => setSelectedLanguage(opt.id)}
-                    className={`h-12 sm:h-13 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${
-                      isSelected
+                    className={`h-12 sm:h-13 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${isSelected
                         ? 'bg-[#FEF6D8] border-2 border-[#A73605] text-[#1C1917] font-bold shadow-xs scale-[1.01]'
                         : 'bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] hover:border-amber-400 active:scale-95'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>

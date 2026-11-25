@@ -1,9 +1,22 @@
 import React, { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, User, Mail, Lock, Eye, EyeOff, AlertCircle, UserPlus } from 'lucide-react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import {
+  ArrowLeft,
+  User,
+  Mail,
+  Phone,
+  Lock,
+  Eye,
+  EyeOff,
+  AlertCircle,
+  UserPlus,
+  Loader2,
+  Check,
+} from 'lucide-react';
 import { ParentProfileService } from '../../services/parentProfileService';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useProfile } from '../../hooks/useProfile';
+import { useParent } from '../../hooks/useParent';
 import type { SupportedLanguage } from '../../types/i18n';
 
 const GoogleLogo: React.FC = () => (
@@ -15,64 +28,184 @@ const GoogleLogo: React.FC = () => (
   </svg>
 );
 
+const DISALLOWED_EMAIL_DOMAINS = new Set([
+  'example.com',
+  'example.org',
+  'example.net',
+  'test.com',
+  'test.org',
+  'test.net',
+  'sample.com',
+  'sample.org',
+  'sample.net',
+  'invalid.com',
+  'fake.com',
+  'dummy.com',
+  'temp.com',
+  'mailinator.com',
+  '10minutemail.com',
+  'trashmail.com',
+]);
+
+const NIGERIAN_PHONE_REGEX = /^(\+?234|0)[789][01]\d{8}$/;
+const RFC_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
 export const ParentRegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { language, setLanguage } = useLanguage();
   const { profile: childProfile } = useProfile();
+  const { register } = useParent();
 
   const passedLang = (location.state as { preferredLanguage?: SupportedLanguage })?.preferredLanguage;
   const preferredLang: SupportedLanguage = passedLang || language || 'en';
 
   const [parentName, setParentName] = useState('');
   const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const saveAndContinue = (overrides?: { name?: string; email?: string }) => {
+  // Live password criteria validation
+  const passwordCriteria = {
+    length: password.length >= 8,
+    upper: /[A-Z]/.test(password),
+    lower: /[a-z]/.test(password),
+    number: /[0-9]/.test(password),
+    special: /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(password),
+  };
+  const isPasswordValid = Object.values(passwordCriteria).every(Boolean);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+
+    const trimmedName = parentName.trim();
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPhone = phone.trim();
+
+    if (!trimmedName) {
+      setError('Please enter your full name.');
+      return;
+    }
+
+    // 1. Email validation
+    if (!trimmedEmail || !RFC_EMAIL_REGEX.test(trimmedEmail)) {
+      setError('Please enter a valid email address (e.g., yourname@gmail.com).');
+      return;
+    }
+    const emailDomain = trimmedEmail.split('@')[1];
+    if (emailDomain && DISALLOWED_EMAIL_DOMAINS.has(emailDomain)) {
+      setError(`The domain "${emailDomain}" cannot receive verification emails. Please use your real, active email address.`);
+      return;
+    }
+
+    // 2. Phone validation (Optional on backend, but if provided must be a valid Nigerian number)
+    let normalizedPhone: string | undefined = undefined;
+    if (trimmedPhone) {
+      const cleanPhone = trimmedPhone.replace(/[\s\-()]/g, '');
+      if (!NIGERIAN_PHONE_REGEX.test(cleanPhone)) {
+        setError(
+          'Phone number must be a valid Nigerian mobile number starting with 070, 080, 081, 090, 091, or +234 (e.g. 08012345678).'
+        );
+        return;
+      }
+      const digits = cleanPhone.replace(/\D/g, '');
+      if (
+        '012345678901'.includes(digits) ||
+        '12345678901'.includes(digits) ||
+        '09876543210'.includes(digits)
+      ) {
+        setError(
+          'Sequential test phone numbers like 12345678901 are not allowed. Please enter your genuine mobile number.'
+        );
+        return;
+      }
+      const suffix = digits.slice(-7);
+      if (/^(\d)\1+$/.test(suffix)) {
+        setError('Repeating test phone numbers are not allowed. Please enter your genuine mobile number.');
+        return;
+      }
+      normalizedPhone = cleanPhone;
+    }
+
+    // 3. Password validation
+    if (!isPasswordValid) {
+      if (!passwordCriteria.length) {
+        setError('Password must be at least 8 characters long.');
+      } else if (!passwordCriteria.upper) {
+        setError('Password must contain at least one uppercase letter (A-Z).');
+      } else if (!passwordCriteria.lower) {
+        setError('Password must contain at least one lowercase letter (a-z).');
+      } else if (!passwordCriteria.number) {
+        setError('Password must contain at least one number (0-9).');
+      } else if (!passwordCriteria.special) {
+        setError('Password must contain at least one special character (!, @, #, $, etc.).');
+      }
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match. Please verify your password.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const res = await register({
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: normalizedPhone,
+        password,
+      });
+
+      if (res.success) {
+        ParentProfileService.saveProfile({
+          parentName: trimmedName,
+          email: trimmedEmail,
+          password,
+          preferredLanguage: preferredLang,
+          childName: childProfile?.name || 'Your Child',
+          childAge: childProfile?.age || 10,
+          relationship: 'Guardian',
+          receiveUpdates: true,
+          isEmailVerified: false,
+        });
+        setLanguage(preferredLang);
+
+        navigate('/parent/verify-email', {
+          state: { email: trimmedEmail },
+          replace: true,
+        });
+      } else {
+        setError(res.message || 'Registration failed. Please check your details and try again.');
+      }
+    } catch (err: unknown) {
+      const message = (err as Error)?.message || 'An unexpected error occurred during registration.';
+      setError(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleSignIn = () => {
     ParentProfileService.saveProfile({
-      parentName: (overrides?.name ?? parentName).trim() || 'Parent',
-      email: (overrides?.email ?? email).trim().toLowerCase() || 'parent@imole.app',
-      password,
+      parentName: parentName.trim() || 'Folake Adeyemi',
+      email: email.trim() || 'folake.adeyemi@gmail.com',
       preferredLanguage: preferredLang,
       childName: childProfile?.name || 'Your Child',
       childAge: childProfile?.age || 10,
       relationship: 'Guardian',
       receiveUpdates: true,
-      isEmailVerified: false,
+      isEmailVerified: true,
     });
     setLanguage(preferredLang);
-  };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
-
-    if (!parentName.trim()) {
-      setError('Please enter your name.');
-      return;
-    }
-    if (!email.trim() || !email.includes('@')) {
-      setError('Please enter a valid email address.');
-      return;
-    }
-    if (!password || password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
-
-    saveAndContinue();
-    navigate('/parent/verify-email', { state: { email: email.trim() } });
-  };
-
-  const handleGoogleSignIn = () => {
-    saveAndContinue({
-      name: parentName.trim() || 'Folake Adeyemi',
-      email: email.trim() || 'folake.adeyemi@gmail.com',
-    });
-
-    ParentProfileService.setEmailVerified(true);
     if (!ParentProfileService.hasPin()) {
       navigate('/parent/set-pin');
     } else {
@@ -125,7 +258,7 @@ export const ParentRegisterPage: React.FC = () => {
             {/* Name */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Parent / Guardian Name
+                Parent / Guardian Name *
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <User className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -134,7 +267,9 @@ export const ParentRegisterPage: React.FC = () => {
                   value={parentName}
                   onChange={(e) => { setParentName(e.target.value); setError(null); }}
                   placeholder="Folake Adeyemi"
-                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300 disabled:opacity-60"
+                  required
                 />
               </div>
             </div>
@@ -142,7 +277,7 @@ export const ParentRegisterPage: React.FC = () => {
             {/* Email */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Email Address
+                Email Address *
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Mail className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -151,15 +286,41 @@ export const ParentRegisterPage: React.FC = () => {
                   value={email}
                   onChange={(e) => { setEmail(e.target.value); setError(null); }}
                   placeholder="folake.adeyemi@gmail.com"
-                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300 disabled:opacity-60"
+                  required
                 />
               </div>
+            </div>
+
+            {/* Phone */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
+                  Phone Number (Optional)
+                </label>
+                <span className="text-[10px] text-slate-400 font-semibold">Nigerian Mobile</span>
+              </div>
+              <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
+                <Phone className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => { setPhone(e.target.value); setError(null); }}
+                  placeholder="0803 123 4567 or +234..."
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-300 disabled:opacity-60"
+                />
+              </div>
+              <p className="text-[10px] text-slate-400 mt-1 pl-1">
+                Must start with a valid Nigerian mobile prefix (e.g. 070, 080, 081, 090, 091, or +234).
+              </p>
             </div>
 
             {/* Password */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Create Parent Password
+                Create Parent Password *
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Lock className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -167,25 +328,113 @@ export const ParentRegisterPage: React.FC = () => {
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setError(null); }}
-                  placeholder="••••••••••"
-                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-400"
+                  placeholder="Min 8 characters with Aa, 1, #"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-400 disabled:opacity-60"
+                  required
+                  minLength={8}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  tabIndex={-1}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4 stroke-[1.8]" /> : <Eye className="w-4 h-4 stroke-[1.8]" />}
+                </button>
+              </div>
+
+              {/* Live Password Criteria Indicators */}
+              {password.length > 0 && (
+                <div className="mt-2.5 p-3 rounded-2xl bg-[#FFF9F5] border border-[#FCE6DB] text-[11px] space-y-1.5 animate-in fade-in duration-150">
+                  <p className="font-extrabold text-slate-600 text-[10px] uppercase tracking-wider">
+                    Password Must Include:
+                  </p>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <span className={`flex items-center gap-1.5 text-xs ${passwordCriteria.length ? 'text-emerald-700 font-bold' : 'text-slate-400 font-medium'}`}>
+                      {passwordCriteria.length ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
+                      8+ characters
+                    </span>
+                    <span className={`flex items-center gap-1.5 text-xs ${passwordCriteria.upper ? 'text-emerald-700 font-bold' : 'text-slate-400 font-medium'}`}>
+                      {passwordCriteria.upper ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
+                      Uppercase (A-Z)
+                    </span>
+                    <span className={`flex items-center gap-1.5 text-xs ${passwordCriteria.lower ? 'text-emerald-700 font-bold' : 'text-slate-400 font-medium'}`}>
+                      {passwordCriteria.lower ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
+                      Lowercase (a-z)
+                    </span>
+                    <span className={`flex items-center gap-1.5 text-xs ${passwordCriteria.number ? 'text-emerald-700 font-bold' : 'text-slate-400 font-medium'}`}>
+                      {passwordCriteria.number ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
+                      Number (0-9)
+                    </span>
+                    <span className={`flex items-center gap-1.5 text-xs col-span-2 ${passwordCriteria.special ? 'text-emerald-700 font-bold' : 'text-slate-400 font-medium'}`}>
+                      {passwordCriteria.special ? <Check className="w-3.5 h-3.5 text-emerald-600 stroke-[2.5]" /> : <span className="w-1.5 h-1.5 rounded-full bg-slate-300 ml-1 mr-1" />}
+                      Special character (!@#$%^&*...)
+                    </span>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Confirm Password */}
+            <div>
+              <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
+                Confirm Password *
+              </label>
+              <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
+                <Lock className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
+                <input
+                  type={showConfirmPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => { setConfirmPassword(e.target.value); setError(null); }}
+                  placeholder="Repeat your password"
+                  disabled={isSubmitting}
+                  className="w-full text-sm text-slate-800 bg-transparent outline-none placeholder:text-slate-400 disabled:opacity-60"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  tabIndex={-1}
+                >
+                  {showConfirmPassword ? <EyeOff className="w-4 h-4 stroke-[1.8]" /> : <Eye className="w-4 h-4 stroke-[1.8]" />}
                 </button>
               </div>
             </div>
 
             {error && (
-              <div className="flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold">
-                <AlertCircle className="w-4 h-4 shrink-0" />
+              <div className="flex items-start gap-2 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold leading-relaxed">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{error}</span>
               </div>
             )}
+          </div>
+
+          {/* Submit button */}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span>Creating Account...</span>
+              </>
+            ) : (
+              <span>Register</span>
+            )}
+          </button>
+
+          {/* Link to Login */}
+          <div className="text-center pt-1 pb-1">
+            <p className="text-sm text-slate-600">
+              Already have an account?{' '}
+              <Link to="/parent/login" className="font-bold text-[#B83806] hover:underline">
+                Log in
+              </Link>
+            </p>
           </div>
 
           {/* OR QUICK LINK */}
@@ -199,18 +448,11 @@ export const ParentRegisterPage: React.FC = () => {
           <button
             type="button"
             onClick={handleGoogleSignIn}
-            className="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-3 hover:bg-slate-50 active:scale-[0.99] transition-all cursor-pointer shadow-sm"
+            disabled={isSubmitting}
+            className="w-full py-3.5 px-4 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold text-sm flex items-center justify-center gap-3 hover:bg-slate-50 active:scale-[0.99] transition-all cursor-pointer shadow-sm disabled:opacity-60"
           >
             <GoogleLogo />
             <span>Continue with Google</span>
-          </button>
-
-          {/* Continue */}
-          <button
-            type="submit"
-            className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center transition-all cursor-pointer"
-          >
-            Continue
           </button>
 
           <p className="text-center text-[11px] text-slate-400 leading-tight pb-2">

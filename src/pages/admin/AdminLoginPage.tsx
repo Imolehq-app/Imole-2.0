@@ -1,49 +1,85 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck } from 'lucide-react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, ShieldCheck, AlertCircle, Clock, Loader2, ArrowLeft } from 'lucide-react';
+import { useAdmin } from '../../hooks/useAdmin';
 
-interface AdminLoginPageProps {
-  onLoginSuccess?: () => void;
-}
-
-export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess }) => {
+export const AdminLoginPage: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login, isAuthenticated } = useAdmin();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    return (location.state as any)?.error || null;
+  });
+  const [isRateLimited, setIsRateLimited] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError(null);
+  // If already authenticated, redirect to /admin
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      const destination = (location.state as any)?.from?.pathname || '/admin';
+      navigate(destination, { replace: true });
+    }
+  }, [isAuthenticated, navigate, location.state]);
 
-    if (!email.trim()) {
-      setError('Please enter your email address.');
-      return;
+  const validate = (): string | null => {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      return 'Please enter your administrator email address.';
+    }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmedEmail)) {
+      return 'Please enter a valid email address.';
     }
     if (!password) {
-      setError('Please enter your password.');
+      return 'Please enter your password.';
+    }
+    return null;
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+
+    setError(null);
+    setIsRateLimited(false);
+
+    const validationError = validate();
+    if (validationError) {
+      setError(validationError);
       return;
     }
 
     setIsSubmitting(true);
 
-    setTimeout(() => {
-      // Mock admin authentication
-      sessionStorage.setItem('imole_admin_authed', 'true');
-      if (rememberMe) {
-        localStorage.setItem('imole_admin_remember', 'true');
-      }
-      setIsSubmitting(false);
+    try {
+      const res = await login({
+        email: email.trim().toLowerCase(),
+        password,
+      });
 
-      if (onLoginSuccess) {
-        onLoginSuccess();
+      if (res.success) {
+        const destination = (location.state as any)?.from?.pathname || '/admin';
+        navigate(destination, { replace: true });
       } else {
-        navigate('/admin');
+        const msg = res.message || 'Invalid administrator credentials. Please try again.';
+        setError(msg);
+        if (msg.toLowerCase().includes('too many') || msg.toLowerCase().includes('15 minutes') || msg.toLowerCase().includes('wait')) {
+          setIsRateLimited(true);
+        }
       }
-    }, 450);
+    } catch (err) {
+      const msg = (err as Error)?.message || 'An unexpected error occurred during login. Please try again.';
+      setError(msg);
+      if (msg.includes('429') || msg.toLowerCase().includes('too many')) {
+        setIsRateLimited(true);
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -55,7 +91,6 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess }
 
         {/* Top: Logo & Title */}
         <div className="flex flex-col items-center text-center relative z-10 pt-4">
-          {/* Glowing Sun Badge */}
           <div className="relative w-20 h-20 rounded-full bg-gradient-to-tr from-[#EA580C] via-[#F59E0B] to-[#F97316] p-0.5 shadow-lg shadow-orange-500/20 flex items-center justify-center mb-4">
             <div className="w-full h-full rounded-full bg-gradient-to-br from-[#FB923C] via-[#EA580C] to-[#C2410C] flex items-center justify-center relative overflow-hidden">
               <svg viewBox="0 0 48 48" className="w-11 h-11 text-white fill-current" xmlns="http://www.w3.org/2000/svg">
@@ -76,180 +111,163 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess }
             IMOLE
           </h1>
           <p className="text-xs text-slate-500 font-medium mt-1.5">
-            Be the Light Among Your Peers
+            Admin Management Portal
           </p>
         </div>
 
-        {/* Center: Hero Illustration */}
-        <div className="relative z-10 my-auto py-8 flex flex-col items-center">
-          <div className="relative w-72 h-64 max-w-full flex items-center justify-center">
-            {/* Background elements */}
-            <div className="absolute inset-0 bg-white/60 backdrop-blur-xs rounded-full scale-90 border border-orange-100/60" />
-
-            {/* SVG Illustration of Family/Learning */}
-            <svg viewBox="0 0 320 280" className="w-full h-full relative z-10" fill="none" xmlns="http://www.w3.org/2000/svg">
-              {/* Plant leaves left & right */}
-              <path d="M50 200C40 160 55 125 70 110C75 145 70 185 50 200Z" fill="#10B981" fillOpacity="0.85" />
-              <path d="M72 195C68 150 82 120 95 105C96 140 90 180 72 195Z" fill="#34D399" fillOpacity="0.75" />
-              <path d="M270 200C280 160 265 125 250 110C245 145 250 185 270 200Z" fill="#10B981" fillOpacity="0.85" />
-              <path d="M248 195C252 150 238 120 225 105C224 140 230 180 248 195Z" fill="#34D399" fillOpacity="0.75" />
-
-              {/* Mother/Teacher (center) */}
-              <circle cx="160" cy="115" r="32" fill="#1E293B" />
-              {/* Hair/Headwrap */}
-              <ellipse cx="160" cy="110" rx="34" ry="28" fill="#0F172A" />
-              <ellipse cx="160" cy="120" rx="22" ry="20" fill="#8D5B4C" />
-              {/* Torso */}
-              <path d="M120 220C120 170 140 155 160 155C180 155 200 170 200 220H120Z" fill="#F97316" fillOpacity="0.9" />
-
-              {/* Child 1 (left) */}
-              <circle cx="105" cy="155" r="20" fill="#8D5B4C" />
-              <path d="M88 150C88 135 122 135 122 150C122 155 88 155 88 150Z" fill="#0F172A" />
-              <path d="M80 220C80 185 95 180 105 180C115 180 130 185 130 220H80Z" fill="#EA580C" />
-
-              {/* Child 2 (right) */}
-              <circle cx="215" cy="155" r="20" fill="#784433" />
-              <circle cx="200" cy="138" r="6" fill="#0F172A" />
-              <circle cx="230" cy="138" r="6" fill="#0F172A" />
-              <path d="M198 150C198 138 232 138 232 150C232 154 198 154 198 150Z" fill="#0F172A" />
-              <path d="M190 220C190 185 205 180 215 180C225 180 240 185 240 220H190Z" fill="#EC4899" />
-
-              {/* Laptop on desk */}
-              <rect x="135" y="190" width="50" height="30" rx="4" fill="#0284C7" />
-              <rect x="140" y="195" width="40" height="20" rx="2" fill="#E0F2FE" />
-              <rect x="158" y="202" width="4" height="7" rx="1" fill="#0284C7" />
-              <path d="M125 220H195L190 226H130L125 220Z" fill="#0369A1" />
-
-              {/* Checkmark bubble left */}
-              <circle cx="85" cy="95" r="13" fill="#FFFFFF" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.06))" />
-              <path d="M79 95L83 99L91 91" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-
-              {/* Star bubble right */}
-              <circle cx="235" cy="95" r="13" fill="#FFFFFF" filter="drop-shadow(0 2px 4px rgba(0,0,0,0.06))" />
-              <path d="M235 88L237 93H242L238 96L239.5 101L235 98L230.5 101L232 96L228 93H233L235 88Z" fill="#F59E0B" />
-            </svg>
+        {/* Center: Badge & Description */}
+        <div className="relative z-10 my-auto py-8 max-w-sm text-center">
+          <div className="w-16 h-16 rounded-2xl bg-white shadow-md border border-[#F4E9E2] flex items-center justify-center mx-auto mb-4 text-[#B83806]">
+            <ShieldCheck className="w-8 h-8 stroke-[1.8]" />
           </div>
+          <h2 className="text-lg font-bold text-slate-900 mb-1.5">Platform Administration</h2>
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Manage challenges, localized translations, platform analytics, and staff access control.
+          </p>
         </div>
 
-        {/* Bottom Tagline */}
-        <div className="relative z-10 pb-4 text-center">
-          <p className="text-[11px] font-black tracking-widest uppercase text-slate-400">
-            EMPOWERING NEXT-GEN LEADERS
-          </p>
+        {/* Bottom Security Note */}
+        <div className="relative z-10 flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+          <ShieldCheck className="w-4 h-4 text-[#B83806]" />
+          <span>Restricted to authorized personnel only</span>
         </div>
       </div>
 
       {/* Right Column — Login Form */}
-      <div className="flex-1 flex flex-col justify-center items-center p-6 sm:p-12 lg:p-16">
-        <div className="w-full max-w-md">
+      <div className="flex-1 flex flex-col justify-between p-6 sm:p-12 lg:p-16 max-w-xl mx-auto w-full">
+        {/* Top Header */}
+        <div className="flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back to App</span>
+          </Link>
+          <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+            Secure Gateway
+          </span>
+        </div>
 
-          {/* Mobile-only Top Brand Header */}
-          <div className="flex md:hidden flex-col items-center text-center mb-8">
-            <div className="w-14 h-14 rounded-full bg-gradient-to-tr from-[#EA580C] to-[#F59E0B] p-0.5 shadow-md flex items-center justify-center mb-2">
-              <div className="w-full h-full rounded-full bg-[#EA580C] flex items-center justify-center">
-                <span className="text-xl">☀️</span>
-              </div>
-            </div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">IMOLE</h1>
-            <p className="text-xs text-slate-500">Admin Portal</p>
-          </div>
-
-          {/* Heading */}
-          <div className="mb-8 text-left">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
-              Admin Login
-            </h2>
-            <p className="text-sm text-slate-500 leading-relaxed font-normal">
-              Welcome back! Please sign in to access the admin dashboard.
+        {/* Center Form Card */}
+        <div className="my-auto py-8">
+          <div className="mb-6">
+            <h2 className="text-2xl font-black text-slate-900 tracking-tight">Admin Sign In</h2>
+            <p className="text-xs text-slate-500 mt-1">
+              Enter your official administrator credentials to continue.
             </p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="flex flex-col gap-5 text-left">
-            {/* Email Address */}
+          {/* Error / Rate Limit Alert */}
+          {error && (
+            <div
+              className={`p-4 rounded-2xl mb-5 flex items-start gap-3 text-xs ${
+                isRateLimited
+                  ? 'bg-amber-50 border border-amber-200 text-amber-900'
+                  : 'bg-rose-50 border border-rose-200 text-rose-800'
+              }`}
+            >
+              {isRateLimited ? (
+                <Clock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              ) : (
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              )}
+              <div className="flex-1">
+                <p className="font-bold">{isRateLimited ? 'Rate Limit Exceeded' : 'Authentication Error'}</p>
+                <p className="mt-0.5 leading-relaxed">{error}</p>
+                {isRateLimited && (
+                  <p className="mt-1 font-semibold text-amber-800">
+                    Maximum 10 attempts allowed per 15 minutes. Please wait before retrying.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4.5">
+            {/* Email Field */}
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-2">
-                Email Address
+              <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="admin-email">
+                Administrator Email
               </label>
-              <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all shadow-xs">
-                <Mail className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
+              <div className="relative">
+                <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="admin-email"
                   type="email"
+                  autoComplete="email"
+                  disabled={isSubmitting}
                   value={email}
-                  onChange={(e) => { setEmail(e.target.value); setError(null); }}
-                  placeholder="Enter your email address"
-                  className="w-full text-sm text-slate-900 bg-transparent outline-none placeholder:text-slate-400 font-medium"
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="admin@imole.app"
+                  className="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 font-medium outline-none focus:border-[#B83806] focus:ring-2 focus:ring-[#B83806]/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
 
-            {/* Password */}
+            {/* Password Field */}
             <div>
-              <label className="block text-[11px] font-extrabold uppercase tracking-wider text-slate-700 mb-2">
+              <label className="block text-xs font-bold text-slate-700 mb-1.5" htmlFor="admin-password">
                 Password
               </label>
-              <div className="flex items-center gap-3 bg-white border border-slate-200 rounded-xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all shadow-xs">
-                <Lock className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
+              <div className="relative">
+                <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="admin-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  disabled={isSubmitting}
                   value={password}
-                  onChange={(e) => { setPassword(e.target.value); setError(null); }}
-                  placeholder="Enter your password"
-                  className="w-full text-sm text-slate-900 bg-transparent outline-none placeholder:text-slate-400 font-medium"
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full pl-10 pr-11 py-3 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 placeholder:text-slate-400 font-medium outline-none focus:border-[#B83806] focus:ring-2 focus:ring-[#B83806]/10 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors p-1 cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4 stroke-[1.8]" />
+                  ) : (
+                    <Eye className="w-4 h-4 stroke-[1.8]" />
+                  )}
                 </button>
               </div>
             </div>
-
-            {/* Remember Me & Forgot Password */}
-            <div className="flex items-center justify-between text-xs pt-1">
-              <label className="flex items-center gap-2 text-slate-600 font-medium cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={rememberMe}
-                  onChange={(e) => setRememberMe(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#B83806] focus:ring-[#B83806] border-slate-300"
-                />
-                <span>Remember me</span>
-              </label>
-
-              <button
-                type="button"
-                onClick={() => alert('Please contact system administrator to reset credentials.')}
-                className="font-bold text-[#B83806] hover:underline cursor-pointer"
-              >
-                Forgot password?
-              </button>
-            </div>
-
-            {error && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
-                {error}
-              </div>
-            )}
 
             {/* Submit Button */}
             <button
               type="submit"
               disabled={isSubmitting}
-              className="mt-2 w-full py-4 rounded-xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] disabled:opacity-60 text-white font-extrabold text-sm shadow-md shadow-[#B83806]/20 flex items-center justify-center gap-2 transition-all cursor-pointer"
+              className="w-full py-3.5 px-4 rounded-xl bg-[#B83806] hover:bg-[#9A2F05] text-white text-xs font-bold transition-all shadow-sm shadow-[#B83806]/20 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed mt-2"
             >
-              <span>{isSubmitting ? 'Signing in...' : 'Log In'}</span>
-              <ArrowRight className="w-4 h-4 stroke-[2.2]" />
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Authenticating...</span>
+                </>
+              ) : (
+                <>
+                  <span>Sign In to Dashboard</span>
+                  <ArrowRight className="w-4 h-4" />
+                </>
+              )}
             </button>
-
-            {/* Security Notice */}
-            <div className="flex items-center justify-center gap-1.5 text-xs text-slate-500 font-medium pt-3">
-              <ShieldCheck className="w-4 h-4 text-[#B83806]" />
-              <span>Secure login • Admin Access Only</span>
-            </div>
           </form>
+
+          {/* Informational Help Note */}
+          <div className="mt-8 pt-6 border-t border-slate-100 text-center text-[11px] text-slate-400">
+            <p>
+              Forgot your credentials? Contact your organization&apos;s Super Administrator to reset your access.
+            </p>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="text-center text-[10px] text-slate-400 font-medium">
+          IMOLE Life Skills &copy; {new Date().getFullYear()} &bull; Admin Portal
         </div>
       </div>
     </div>
@@ -257,4 +275,3 @@ export const AdminLoginPage: React.FC<AdminLoginPageProps> = ({ onLoginSuccess }
 };
 
 export default AdminLoginPage;
-

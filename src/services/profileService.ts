@@ -1,7 +1,7 @@
 import { StorageService, StorageKeys } from './storageService';
 import { ChildApiClient } from './api/childApiClient';
 import type { ChildProfile, ProfileSetupPayload } from '../types/profile';
-import { generateAnonymousNickname } from '../utils/avatarUtils';
+import type { CreateChildPayload } from '../types/childApi';
 import { getTodayDateString } from '../utils/dateUtils';
 
 export class ProfileService {
@@ -16,22 +16,40 @@ export class ProfileService {
 
   static async createProfile(payload: ProfileSetupPayload): Promise<ChildProfile> {
     const today = getTodayDateString();
-    const cleanName = payload.name.trim();
-    const ageNum = Number(payload.age);
+    const cleanFirst = (payload.firstName || payload.name?.split(' ')[0] || 'Child').trim();
+    const cleanLast = (payload.lastName || payload.name?.split(' ').slice(1).join(' ') || '').trim();
+    const cleanFullName = cleanLast ? `${cleanFirst} ${cleanLast}` : cleanFirst;
+    const finalLastName = cleanLast || cleanFirst;
+    const finalUsername = (payload.username || cleanFirst).trim();
+    const ageNum = Math.max(8, Math.min(16, Number(payload.age) || 10));
+
+    // Normalize ageRange to '6-9' | '10-13' | '14-17' without spaces
+    const ageRange = payload.ageGroup
+      ? payload.ageGroup.replace(/\s+/g, '')
+      : ageNum <= 9
+      ? '6-9'
+      : ageNum <= 13
+      ? '10-13'
+      : '14-17';
 
     let remoteChildId = `child_${Date.now()}`;
-    let anonymousUsername = payload.username?.trim() || generateAnonymousNickname();
+    let resolvedUsername = finalUsername;
+
+    const requestPayload: CreateChildPayload = {
+      FirstName: cleanFirst,
+      LastName: finalLastName,
+      UserName: finalUsername,
+      age: ageNum,
+      ageRange: ageRange,
+      preferredLanguage: payload.preferredLanguage || 'en',
+    };
 
     try {
-      const res = await ChildApiClient.createProfile({
-        name: cleanName,
-        age: ageNum,
-        preferredLanguage: payload.preferredLanguage,
-      });
+      const res = await ChildApiClient.createProfile(requestPayload);
 
       if (res.success && res.token) {
         remoteChildId = res.childId || remoteChildId;
-        anonymousUsername = res.anonymousUsername || anonymousUsername;
+        resolvedUsername = res.UserName || res.anonymousUsername || finalUsername;
       }
     } catch (err) {
       console.warn('[ProfileService] Backend onboarding failed, falling back to local profile:', err);
@@ -39,15 +57,15 @@ export class ProfileService {
 
     const newProfile: ChildProfile = {
       id: remoteChildId,
-      name: cleanName,
-      firstName: payload.firstName?.trim() || cleanName.split(' ')[0],
-      lastName: payload.lastName?.trim() || cleanName.split(' ').slice(1).join(' '),
-      username: anonymousUsername,
+      name: cleanFullName,
+      firstName: cleanFirst,
+      lastName: cleanLast,
+      username: resolvedUsername,
       age: ageNum,
       ageGroup: payload.ageGroup,
       preferredLanguage: payload.preferredLanguage,
       avatarId: payload.avatarId || 'avatar-eagle',
-      anonymousNickname: anonymousUsername,
+      anonymousNickname: resolvedUsername,
       createdAt: today,
       lastActiveDate: today,
     };
@@ -66,12 +84,13 @@ export class ProfileService {
       const res = await ChildApiClient.getProfile();
       if (res.success && res.child) {
         const current = this.getProfile();
+        const username = res.child.UserName || res.child.anonymousUsername;
         const updated: ChildProfile = {
           ...(current || {
             id: res.child._id,
             firstName: res.child.name.split(' ')[0],
             lastName: res.child.name.split(' ').slice(1).join(' '),
-            username: res.child.anonymousUsername,
+            username: username,
             avatarId: 'avatar-eagle',
             createdAt: res.child.createdAt || getTodayDateString(),
           }),
@@ -79,7 +98,8 @@ export class ProfileService {
           name: res.child.name,
           age: res.child.age,
           preferredLanguage: res.child.preferredLanguage,
-          anonymousNickname: res.child.anonymousUsername,
+          anonymousNickname: username,
+          username: username,
           lastActiveDate: getTodayDateString(),
         };
 
@@ -122,26 +142,60 @@ export class ProfileService {
     return updated;
   }
 
-  static async generateLinkCode(): Promise<{ linkCode: string; expiresInSeconds: number }> {
+  static async generateLinkCode(): Promise<{
+    success: boolean;
+    linkCode?: string;
+    expiresInSeconds?: number;
+    message?: string;
+  }> {
+    // 1. Verify child session token
+    if (!ChildApiClient.hasToken()) {
+      const localProfile = this.getProfile();
+      if (localProfile) {
+        return {
+          success: false,
+          message:
+            'Child session token is missing or expired. Account recovery is not supported; please complete onboarding again to establish a new child session.',
+        };
+      }
+      return {
+        success: false,
+        message: 'No child profile found. Please complete child onboarding before generating a linking code.',
+      };
+    }
+
     try {
+      // 2. Call backend POST /children/me/link-code
       const res = await ChildApiClient.createLinkCode();
+
+      // If token expired (401), ChildApiClient cleared the token. Report limitation rather than registering duplicate
+      if (!ChildApiClient.hasToken()) {
+        return {
+          success: false,
+          message:
+            'Child session token has expired. Account recovery is not supported; please re-onboard to establish a new session.',
+        };
+      }
+
       if (res.success && res.linkCode) {
         return {
+          success: true,
           linkCode: res.linkCode,
           expiresInSeconds: res.expiresInSeconds || 600,
         };
       }
-    } catch (err) {
-      console.warn('[ProfileService] Remote link code failed, generating fallback code:', err);
-    }
 
-    // Fallback 6-char alphanumeric code (e.g., 7K3F9Q)
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    let code = '';
-    for (let i = 0; i < 6; i++) {
-      code += chars.charAt(Math.floor(Math.random() * chars.length));
+      return {
+        success: false,
+        message: res.message || 'Failed to generate link code from server. Please try again.',
+      };
+    } catch (err) {
+      console.error('[ProfileService] Error generating link code:', err);
+      return {
+        success: false,
+        message: 'Network error while generating linking code. Please retry.',
+      };
     }
-    return { linkCode: code, expiresInSeconds: 600 };
   }
 
   static resetProfile(): void {

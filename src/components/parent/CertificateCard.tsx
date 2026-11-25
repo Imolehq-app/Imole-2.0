@@ -46,7 +46,9 @@ export const CertificateCard: React.FC = () => {
 
     // Map backend certificates
     const remoteCerts: Certificate[] = backendCertificates.map((bc) => {
-      const slug = bc.skillId?.slug || 'mental_math';
+      const skillObj = typeof bc.skillId === 'object' && bc.skillId !== null ? bc.skillId : null;
+      const slug = skillObj?.slug || (typeof bc.skillId === 'string' ? bc.skillId : '') || 'mental_math';
+      const skillName = skillObj?.name || (typeof bc.skillId === 'string' ? bc.skillId : '') || 'practical life skills';
       const isFinance = slug.includes('fin');
       const isSpeaking = slug.includes('speak');
       const isProblem = slug.includes('problem');
@@ -77,7 +79,7 @@ export const CertificateCard: React.FC = () => {
         iconType,
         issuer: 'IMOLE Life Skills Academy',
         isLocked: false,
-        description: `Demonstrated exceptional capability and mastery in ${bc.skillId?.name || 'practical life skills'} through daily challenges on IMOLE.`,
+        description: `Demonstrated exceptional capability and mastery in ${skillName} through daily challenges on IMOLE.`,
       };
     });
 

@@ -1,11 +1,15 @@
 import React from 'react';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, Outlet } from 'react-router-dom';
 
 // Layouts
 import { PublicLayout } from '../layouts/PublicLayout';
 import { ChildLayout } from '../layouts/ChildLayout';
 import { ParentLayout } from '../layouts/ParentLayout';
 import { AdminLayout } from '../layouts/AdminLayout';
+
+// Admin Context & Guards
+import { AdminProvider } from '../context/AdminContext';
+import { AdminProtectedRoute, AdminRoleRoute } from '../components/admin/AdminRouteGuards';
 
 // Public Pages
 import { LandingPage } from '../pages/public/LandingPage';
@@ -57,6 +61,7 @@ import { PlatformMetricsPage } from '../pages/admin/PlatformMetricsPage';
 import { ChallengeLibraryPage } from '../pages/admin/ChallengeLibraryPage';
 import { LanguageManagementPage } from '../pages/admin/LanguageManagementPage';
 import { AnalyticsExportPage } from '../pages/admin/AnalyticsExportPage';
+import { AdminManagementPage } from '../pages/admin/AdminManagementPage';
 
 export const AppRoutes: React.FC = () => {
   return (
@@ -64,6 +69,11 @@ export const AppRoutes: React.FC = () => {
       {/* Standalone Splash Screens */}
       <Route path="/splash" element={<SplashScreen />} />
       <Route path="/child/splash" element={<SplashScreen />} />
+
+      {/* Root Aliases for Child Flow */}
+      <Route path="/home" element={<Navigate to="/child/dashboard" replace />} />
+      <Route path="/progress" element={<Navigate to="/child/progress" replace />} />
+      <Route path="/leaderboard" element={<Navigate to="/child/leaderboard" replace />} />
 
       {/* Standalone Parent Onboarding Flow */}
       <Route path="/parent/language" element={<ParentLanguagePage />} />
@@ -118,22 +128,62 @@ export const AppRoutes: React.FC = () => {
         <Route path="certificates" element={<CertificatesPage />} />
       </Route>
 
-      {/* Standalone Admin Login */}
-      <Route path="/admin/login" element={<AdminLoginPage />} />
+      {/* Admin Flow with Isolated Context & RBAC */}
+      <Route
+        element={
+          <AdminProvider>
+            <Outlet />
+          </AdminProvider>
+        }
+      >
+        {/* Standalone Admin Login */}
+        <Route path="/admin/login" element={<AdminLoginPage />} />
 
-      {/* Admin Flow */}
-      <Route path="/admin" element={<AdminLayout />}>
-        <Route index element={<AdminHomePage />} />
-        <Route path="children/:childId" element={<AdminChildDispatcher />} />
-        <Route path="children" element={<AdminChildProfilePage />} />
-        <Route path="parents/:parentId" element={<AdminParentProfilePage />} />
-        <Route path="progress" element={<AdminProgressPage />} />
-        <Route path="leaderboard" element={<AdminLeaderboardPage />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
-        <Route path="metrics" element={<PlatformMetricsPage />} />
-        <Route path="challenges" element={<ChallengeLibraryPage />} />
-        <Route path="languages" element={<LanguageManagementPage />} />
-        <Route path="analytics" element={<AnalyticsExportPage />} />
+        {/* Protected Admin Routes */}
+        <Route
+          path="/admin"
+          element={
+            <AdminProtectedRoute>
+              <AdminLayout />
+            </AdminProtectedRoute>
+          }
+        >
+          <Route index element={<AdminHomePage />} />
+          <Route path="children/:childId" element={<AdminChildDispatcher />} />
+          <Route path="children" element={<AdminChildProfilePage />} />
+          <Route path="parents/:parentId" element={<AdminParentProfilePage />} />
+          <Route path="progress" element={<AdminProgressPage />} />
+          <Route path="leaderboard" element={<AdminLeaderboardPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="challenges" element={<ChallengeLibraryPage />} />
+          <Route path="languages" element={<LanguageManagementPage />} />
+
+          {/* Super Admin Protected Routes */}
+          <Route
+            path="metrics"
+            element={
+              <AdminRoleRoute allowedRoles={['super_admin']}>
+                <PlatformMetricsPage />
+              </AdminRoleRoute>
+            }
+          />
+          <Route
+            path="analytics"
+            element={
+              <AdminRoleRoute allowedRoles={['super_admin']}>
+                <AnalyticsExportPage />
+              </AdminRoleRoute>
+            }
+          />
+          <Route
+            path="admins"
+            element={
+              <AdminRoleRoute allowedRoles={['super_admin']}>
+                <AdminManagementPage />
+              </AdminRoleRoute>
+            }
+          />
+        </Route>
       </Route>
 
       {/* Fallback */}

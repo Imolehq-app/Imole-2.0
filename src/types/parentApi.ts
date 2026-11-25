@@ -2,9 +2,34 @@ import type { SupportedLanguage } from './i18n';
 
 export interface ParentRegisterPayload {
   name: string;
-  email?: string;
+  email: string;
   phone?: string;
   password: string;
+}
+
+export interface ParentRegisterResponse {
+  success: boolean;
+  message?: string;
+  email?: string;
+}
+
+export interface ParentVerifyEmailPayload {
+  email: string;
+  otp: string;
+}
+
+export interface ParentVerifyEmailResponse {
+  success: boolean;
+  message?: string;
+}
+
+export interface ParentResendOtpPayload {
+  email: string;
+}
+
+export interface ParentResendOtpResponse {
+  success: boolean;
+  message?: string;
 }
 
 export interface ParentLoginPayload {
@@ -20,13 +45,6 @@ export interface BackendParentUser {
   phone?: string;
 }
 
-export interface ParentRegisterResponse {
-  success: boolean;
-  parent?: BackendParentUser;
-  token?: string;
-  message?: string;
-}
-
 export interface ParentLoginResponse {
   success: boolean;
   parent?: BackendParentUser;
@@ -34,11 +52,73 @@ export interface ParentLoginResponse {
   message?: string;
 }
 
+// ── Subscription & Entitlements Schemas (Swagger: /parents/subscription*) ──
+
+export type SubscriptionPlan = 'freemium' | 'premium';
+export type SubscriptionStatusState = 'inactive' | 'active' | 'cancelled';
+
+export interface BackendSubscriptionStatus {
+  plan: SubscriptionPlan;
+  status: SubscriptionStatusState;
+  isPremium: boolean;
+  autoRenew: boolean;
+  currentPeriodEndsAt?: string | null;
+}
+
+export interface GetSubscriptionResponse {
+  success: boolean;
+  subscription?: BackendSubscriptionStatus;
+  message?: string;
+}
+
+export interface PremiumCheckoutPayload {
+  billingInterval?: 'monthly' | 'yearly';
+}
+
+export interface PremiumCheckoutResponse {
+  success: boolean;
+  checkoutUrl?: string;
+  txRef?: string;
+  message?: string;
+}
+
+export interface PremiumVerificationPayload {
+  transactionId?: string;
+  txRef?: string;
+}
+
+export interface PremiumVerificationResponse {
+  success: boolean;
+  subscription?: BackendSubscriptionStatus;
+  message?: string;
+}
+
+export interface CancelSubscriptionResponse {
+  success: boolean;
+  subscription?: BackendSubscriptionStatus;
+  message?: string;
+}
+
+export interface ParentEntitlements {
+  plan: SubscriptionPlan;
+  status: SubscriptionStatusState;
+  isPremium: boolean;
+  canLinkChild: boolean;
+  maxChildren: number;
+  currentChildCount: number;
+  canSetFocusAreas: boolean;
+  isCancelledWithGracePeriod: boolean;
+  expiresAt: string | null;
+}
+
 export interface LinkedChild {
   _id: string;
   name: string;
   anonymousUsername: string;
   age: number;
+  UserName?: string;
+  FirstName?: string;
+  LastName?: string;
 }
 
 export interface LinkChildPayload {
@@ -111,14 +191,14 @@ export interface GetChildShareCardResponse {
 export interface BackendCertificateItem {
   _id: string;
   childId: string;
-  skillId: {
+  skillId?: {
     _id: string;
-    slug: string;
-    name: string;
-  };
+    slug?: string;
+    name?: string;
+  } | string;
   title: string;
   issuedAt: string;
-  fileUrl?: string;
+  fileUrl?: string | null;
 }
 
 export interface GetChildCertificatesResponse {

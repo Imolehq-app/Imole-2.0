@@ -17,7 +17,12 @@ export function useProfile() {
     return updated;
   };
 
-  const generateLinkCode = async (): Promise<{ linkCode: string; expiresInSeconds: number }> => {
+  const generateLinkCode = async (): Promise<{
+    success: boolean;
+    linkCode?: string;
+    expiresInSeconds?: number;
+    message?: string;
+  }> => {
     return ProfileService.generateLinkCode();
   };
 

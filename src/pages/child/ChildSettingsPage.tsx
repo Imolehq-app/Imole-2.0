@@ -11,12 +11,56 @@ import {
   Check,
   Clock,
   Sparkles,
+  AlertCircle,
+  RotateCcw,
 } from 'lucide-react';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../hooks/useLanguage';
 import { useProfile } from '../../hooks/useProfile';
 import { Modal } from '../../components/common/Modal';
 import type { SupportedLanguage } from '../../types/i18n';
+
+const ACTIVE_LINK_STORAGE_KEY = 'imole_active_child_link_code';
+
+interface StoredLinkCode {
+  code: string;
+  expiresAt: number; // Unix timestamp ms
+}
+
+const getCachedLinkCode = (): StoredLinkCode | null => {
+  try {
+    const raw = localStorage.getItem(ACTIVE_LINK_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed: StoredLinkCode = JSON.parse(raw);
+    if (parsed && typeof parsed.code === 'string' && parsed.expiresAt > Date.now() + 15000) {
+      return parsed;
+    }
+    localStorage.removeItem(ACTIVE_LINK_STORAGE_KEY);
+    return null;
+  } catch {
+    return null;
+  }
+};
+
+const saveCachedLinkCode = (code: string, expiresInSeconds: number) => {
+  try {
+    const expiresAt = Date.now() + expiresInSeconds * 1000;
+    localStorage.setItem(
+      ACTIVE_LINK_STORAGE_KEY,
+      JSON.stringify({ code, expiresAt })
+    );
+  } catch {
+    // Storage access failure handled gracefully
+  }
+};
+
+const clearCachedLinkCode = () => {
+  try {
+    localStorage.removeItem(ACTIVE_LINK_STORAGE_KEY);
+  } catch {
+    // Storage access failure handled gracefully
+  }
+};
 
 export const ChildSettingsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -30,6 +74,7 @@ export const ChildSettingsPage: React.FC = () => {
   const [countdown, setCountdown] = useState<number>(600);
   const [isCopied, setIsCopied] = useState<boolean>(false);
   const [isGeneratingCode, setIsGeneratingCode] = useState<boolean>(false);
+  const [linkCodeError, setLinkCodeError] = useState<string | null>(null);
 
   const displayName = profile?.name || 'Tolu O.';
   const displayAge = profile?.age || 12;
@@ -55,27 +100,70 @@ export const ChildSettingsPage: React.FC = () => {
   const currentLangLabel =
     languages.find((l) => l.id === language)?.label || 'English';
 
-  // Handle open Link Code modal
-  const handleOpenLinkModal = async () => {
+  // Fetch link code from server or reuse active unexpired cached code
+  const fetchNewLinkCode = async (forceFresh = false) => {
+    if (!forceFresh) {
+      const cached = getCachedLinkCode();
+      if (cached) {
+        const remaining = Math.max(0, Math.floor((cached.expiresAt - Date.now()) / 1000));
+        setLinkCode(cached.code);
+        setCountdown(remaining);
+        setLinkCodeError(null);
+        return;
+      }
+    }
+
     setIsGeneratingCode(true);
-    setIsLinkModalOpen(true);
+    setLinkCodeError(null);
     setIsCopied(false);
     try {
       const res = await generateLinkCode();
-      setLinkCode(res.linkCode);
-      setCountdown(res.expiresInSeconds || 600);
-    } catch (err) {
-      console.warn('[ChildSettingsPage] Failed to generate link code:', err);
+      if (res.success && res.linkCode) {
+        setLinkCode(res.linkCode);
+        const secs = res.expiresInSeconds || 600;
+        setCountdown(secs);
+        saveCachedLinkCode(res.linkCode, secs);
+      } else {
+        setLinkCode('');
+        clearCachedLinkCode();
+        setLinkCodeError(res.message || 'Unable to generate linking code from server. Please retry.');
+      }
+    } catch (err: unknown) {
+      setLinkCode('');
+      setLinkCodeError((err as Error)?.message || 'Failed to connect to server. Please check your connection.');
     } finally {
       setIsGeneratingCode(false);
     }
   };
 
+  // Handle open Link Code modal
+  const handleOpenLinkModal = async () => {
+    setIsLinkModalOpen(true);
+    setIsCopied(false);
+    // If we already hold an unexpired in-memory code with >15 seconds remaining, preserve it
+    if (linkCode && countdown > 15 && !linkCodeError) {
+      return;
+    }
+    // Otherwise check cache or fetch fresh
+    await fetchNewLinkCode(false);
+  };
+
   // 10-minute timer for Link Code modal
   useEffect(() => {
-    if (!isLinkModalOpen || countdown <= 0) return;
+    if (!isLinkModalOpen || countdown <= 0) {
+      if (countdown <= 0) {
+        clearCachedLinkCode();
+      }
+      return;
+    }
     const timer = setInterval(() => {
-      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+      setCountdown((prev) => {
+        if (prev <= 1) {
+          clearCachedLinkCode();
+          return 0;
+        }
+        return prev - 1;
+      });
     }, 1000);
     return () => clearInterval(timer);
   }, [isLinkModalOpen, countdown]);
@@ -267,7 +355,43 @@ export const ChildSettingsPage: React.FC = () => {
           {isGeneratingCode ? (
             <div className="py-8 flex flex-col items-center gap-2">
               <div className="w-8 h-8 border-3 border-amber-300 border-t-[#a73605] rounded-full animate-spin" />
-              <span className="text-xs font-bold text-slate-500">Generating code...</span>
+              <span className="text-xs font-bold text-slate-500">Generating live code from server...</span>
+            </div>
+          ) : linkCodeError ? (
+            <div className="w-full flex flex-col items-center gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs">
+              <div className="flex items-center gap-2 font-bold">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                <span>Code Generation Failed</span>
+              </div>
+              <p className="text-center text-rose-700 leading-relaxed">
+                {linkCodeError}
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchNewLinkCode(true)}
+                className="mt-1 px-4 py-2 rounded-xl bg-[#a73605] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs hover:bg-[#8e2e04] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Try Again</span>
+              </button>
+            </div>
+          ) : countdown <= 0 ? (
+            <div className="w-full flex flex-col items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs">
+              <div className="flex items-center gap-2 font-bold">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Code Expired</span>
+              </div>
+              <p className="text-center text-slate-600 leading-relaxed">
+                This link code has expired after 10 minutes. Please generate a fresh code.
+              </p>
+              <button
+                type="button"
+                onClick={() => fetchNewLinkCode(true)}
+                className="mt-1 px-4 py-2 rounded-xl bg-[#a73605] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs hover:bg-[#8e2e04] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Generate New Code</span>
+              </button>
             </div>
           ) : (
             <>
@@ -289,10 +413,22 @@ export const ChildSettingsPage: React.FC = () => {
                 </button>
               </div>
 
-              {/* Countdown Bar */}
-              <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 rounded-full">
-                <Clock className="w-3.5 h-3.5 text-amber-700" />
-                <span>Expires in: {formatCountdown(countdown)}</span>
+              {/* Countdown Bar & Refresh Option */}
+              <div className="flex items-center justify-between w-full px-1">
+                <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 rounded-full">
+                  <Clock className="w-3.5 h-3.5 text-amber-700" />
+                  <span>Expires in: {formatCountdown(countdown)}</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => fetchNewLinkCode(true)}
+                  className="text-xs font-bold text-[#a73605] hover:underline flex items-center gap-1 cursor-pointer"
+                  title="Generate a new code"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  <span>New code</span>
+                </button>
               </div>
             </>
           )}

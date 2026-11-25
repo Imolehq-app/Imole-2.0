@@ -1,5 +1,6 @@
 import { StorageService, StorageKeys } from './storageService';
 import { ChildApiClient } from './api/childApiClient';
+import { OfflineSyncService } from './offlineSyncService';
 import type { ChallengeSubmission, SubmissionFeedback } from '../types/submission';
 import type { Challenge } from '../types/challenge';
 import type { SupportedLanguage } from '../types/i18n';
@@ -28,15 +29,15 @@ export class SubmissionService {
     const lang: SupportedLanguage = profile ? profile.preferredLanguage : 'en';
     const today = getTodayDateString();
 
+    // 0. Payload preparation
+    const payload =
+      challenge.type === 'mcq' && selectedOptionId
+        ? { selectedOption: selectedOptionId }
+        : { responseText: response || '' };
+
     // 1. Try remote submission if authenticated
     if (ChildApiClient.hasToken()) {
       try {
-        // Send only the relevant field per challenge type
-        const payload =
-          challenge.type === 'mcq' && selectedOptionId
-            ? { selectedOption: selectedOptionId }
-            : { responseText: response || '' };
-
         const res = await ChildApiClient.submitTodayChallenge(payload);
 
         // 409 = already submitted today — return a neutral "already done" feedback
@@ -52,6 +53,7 @@ export class SubmissionService {
               newStreak: streak.currentStreak,
               bestStreak: streak.bestStreak,
               isStreakMilestone: false,
+              isSynced: true,
             };
           }
         }
@@ -92,6 +94,7 @@ export class SubmissionService {
             score: res.pointsEarned ?? 10,
             timestamp: res.submission.submittedAt || new Date().toISOString(),
             timeSpentSeconds,
+            isSynced: true,
           };
 
           const existing = this.getSubmissions();
@@ -116,12 +119,21 @@ export class SubmissionService {
             newStreak: currentStreak,
             bestStreak: bestStreak,
             isStreakMilestone: [3, 7, 14, 21, 30].includes(currentStreak),
+            isSynced: true,
           };
         }
       } catch (err) {
-        console.warn('[SubmissionService] Remote challenge submission failed, falling back locally:', err);
+        console.warn('[SubmissionService] Remote challenge submission failed, queueing offline:', err);
       }
     }
+
+    // Queue for background sync when server/network recovers
+    OfflineSyncService.enqueue({
+      id: `offline_${Date.now()}`,
+      challengeId: challenge.id,
+      payload,
+      timestamp: new Date().toISOString(),
+    });
 
     // 2. Fallback local submission calculation
     let isCorrect = true;
@@ -150,6 +162,7 @@ export class SubmissionService {
       score,
       timestamp: new Date().toISOString(),
       timeSpentSeconds,
+      isSynced: false,
     };
 
     const existing = this.getSubmissions();
@@ -181,6 +194,7 @@ export class SubmissionService {
       newStreak: streakResult.currentStreak,
       bestStreak: streakResult.bestStreak,
       isStreakMilestone: [3, 7, 14, 21, 30].includes(streakResult.currentStreak),
+      isSynced: false,
     };
   }
 }

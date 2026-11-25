@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Search, Bell, ChevronDown } from 'lucide-react';
+import { Search, Bell, ChevronDown, LogOut, ShieldCheck, Shield } from 'lucide-react';
+import { useAdmin } from '../../hooks/useAdmin';
 
 interface AdminHeaderProps {
   onSearchChange?: (val: string) => void;
@@ -7,6 +8,7 @@ interface AdminHeaderProps {
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({ onSearchChange, onLogout }) => {
+  const { admin, isSuperAdmin, logout } = useAdmin();
   const [searchTerm, setSearchTerm] = useState('');
   const [timeRange, setTimeRange] = useState('Last 30 days');
   const [showTimeDropdown, setShowTimeDropdown] = useState(false);
@@ -17,6 +19,24 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onSearchChange, onLogo
     onSearchChange?.(e.target.value);
   };
 
+  const handleSignOut = () => {
+    setShowProfileMenu(false);
+    if (onLogout) {
+      onLogout();
+    } else {
+      logout();
+    }
+  };
+
+  const adminInitials = admin?.name
+    ? admin.name
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'A';
+
   return (
     <header className="h-20 w-full px-6 sm:px-8 flex items-center justify-between border-b border-[#F2ECE3] bg-white/80 backdrop-blur-md shrink-0">
       {/* Search Bar */}
@@ -26,7 +46,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onSearchChange, onLogo
           type="text"
           value={searchTerm}
           onChange={handleSearch}
-          placeholder="Search by name, ID, or parent name..."
+          placeholder="Search by name, ID, or keyword..."
           className="w-full pl-11 pr-4 py-2.5 rounded-xl border border-slate-200 bg-white/80 text-xs text-slate-800 placeholder:text-slate-400 outline-none focus:border-[#B83806] focus:ring-2 focus:ring-[#B83806]/10 transition-all font-medium"
         />
       </div>
@@ -82,35 +102,49 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({ onSearchChange, onLogo
             onClick={() => setShowProfileMenu(!showProfileMenu)}
             className="flex items-center gap-2.5 cursor-pointer group"
           >
-            <div className="w-9 h-9 rounded-full bg-[#E06D53] text-white font-bold flex items-center justify-center text-xs shadow-2xs group-hover:opacity-90">
-              A
+            <div className="w-9 h-9 rounded-full bg-[#B83806] text-white font-bold flex items-center justify-center text-xs shadow-2xs group-hover:opacity-90">
+              {adminInitials}
             </div>
-            <div className="flex flex-col text-left leading-tight">
-              <span className="text-xs font-bold text-slate-900">Admin</span>
-              <span className="text-[10px] text-slate-400 font-medium">Raheemah</span>
+            <div className="flex flex-col text-left leading-tight hidden sm:flex">
+              <span className="text-xs font-bold text-slate-900 truncate max-w-[120px]">
+                {admin?.name || 'Admin'}
+              </span>
+              <span className="text-[10px] text-slate-400 font-medium">
+                {isSuperAdmin ? 'Super Admin' : 'Content Manager'}
+              </span>
             </div>
+            <ChevronDown className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 transition-colors" />
           </button>
 
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-44 bg-white rounded-2xl border border-slate-100 shadow-xl py-2 z-50 text-xs">
-              <div className="px-4 py-2 border-b border-slate-100">
-                <p className="font-bold text-slate-900">Admin Raheemah</p>
-                <p className="text-[10px] text-slate-400">admin@imole.ng</p>
+            <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-slate-100 shadow-xl py-2 z-50 text-xs animate-scaleIn">
+              <div className="px-4 py-2.5 border-b border-slate-100">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <p className="font-bold text-slate-900 truncate">{admin?.name || 'Administrator'}</p>
+                </div>
+                <p className="text-[11px] text-slate-400 truncate">{admin?.email || 'admin@imole.ng'}</p>
+                <div className="mt-1.5 flex items-center gap-1 text-[10px] font-bold">
+                  {isSuperAdmin ? (
+                    <span className="text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <ShieldCheck className="w-3 h-3 text-amber-600" />
+                      Super Admin
+                    </span>
+                  ) : (
+                    <span className="text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                      <Shield className="w-3 h-3 text-blue-600" />
+                      Content Manager
+                    </span>
+                  )}
+                </div>
               </div>
+
               <button
                 type="button"
-                onClick={() => {
-                  setShowProfileMenu(false);
-                  if (onLogout) {
-                    onLogout();
-                  } else {
-                    sessionStorage.removeItem('imole_admin_authed');
-                    window.location.reload();
-                  }
-                }}
-                className="w-full text-left px-4 py-2 text-rose-600 hover:bg-rose-50 font-bold cursor-pointer transition-colors"
+                onClick={handleSignOut}
+                className="w-full text-left px-4 py-2.5 text-rose-600 hover:bg-rose-50 font-bold cursor-pointer transition-colors flex items-center gap-2"
               >
-                Sign out
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign out</span>
               </button>
             </div>
           )}

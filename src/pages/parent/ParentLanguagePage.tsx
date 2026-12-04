@@ -17,8 +17,14 @@ const LANGUAGE_OPTIONS: LanguageOptionItem[] = [
 
 export const ParentLanguagePage: React.FC = () => {
   const navigate = useNavigate();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(language || 'en');
+
+  const localizedLabels: Record<SupportedLanguage, string> = {
+    pcm: t.aboutYourself.langPidgin,
+    en: t.aboutYourself.langEnglish,
+    yo: t.aboutYourself.langYoruba,
+  };
 
   const handleContinue = () => {
     setLanguage(selectedLanguage);
@@ -43,7 +49,7 @@ export const ParentLanguagePage: React.FC = () => {
           {/* Step Pill */}
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFF1ED] border border-[#FBCBB7] text-[#B83806] text-xs font-bold">
             <span className="w-2 h-2 rounded-full bg-[#B83806]" />
-            <span>Step 1 of 2</span>
+            <span>{t.parentFlow.step1Of2}</span>
           </div>
 
           <div className="w-10" />
@@ -56,7 +62,7 @@ export const ParentLanguagePage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">
-            Select preferred language
+            {t.parentFlow.selectLangTitle}
           </h1>
         </div>
 
@@ -68,14 +74,17 @@ export const ParentLanguagePage: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setSelectedLanguage(item.id)}
+                onClick={() => {
+                  setSelectedLanguage(item.id);
+                  setLanguage(item.id);
+                }}
                 className={`w-full py-4 px-6 rounded-2xl font-semibold text-base transition-all cursor-pointer text-center ${
                   isSelected
                     ? 'bg-[#FEF0C7] border-2 border-[#B83806] text-slate-900'
                     : 'bg-[#FEF3C7] border border-[#FDE68A] text-slate-800 hover:bg-[#FEF0C7] active:scale-[0.99]'
                 }`}
               >
-                {item.label}
+                {localizedLabels[item.id] || item.label}
               </button>
             );
           })}
@@ -88,7 +97,7 @@ export const ParentLanguagePage: React.FC = () => {
             onClick={handleContinue}
             className="w-full py-4 rounded-2xl bg-[#B83806] hover:bg-[#9A2F05] active:scale-[0.99] text-white font-extrabold text-base shadow-lg shadow-[#B83806]/20 flex items-center justify-center transition-all cursor-pointer"
           >
-            Continue
+            {t.parentFlow.continue}
           </button>
         </div>
 

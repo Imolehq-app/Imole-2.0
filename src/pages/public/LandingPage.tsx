@@ -23,19 +23,19 @@ export const LandingPage: React.FC = () => {
         <div className="text-left">
           <div className="mb-5 inline-flex items-center gap-2 text-xs font-extrabold uppercase tracking-[0.12em] text-emerald-800">
             <Sparkles className="h-4 w-4 text-amber-600" />
-            <span>For curious minds, ages 8–16</span>
+            <span>{t.landingPage.badge}</span>
           </div>
 
           <h1 className="mb-5 max-w-xl text-5xl font-black leading-[0.98] text-[#183b2a] sm:text-6xl">
-            Ready for{' '}
+            {t.landingPage.headlineStart}{' '}
             <span className="relative inline-block text-[#b54b19]">
-              real life?
+              {t.landingPage.headlineHighlight}
               <span className="absolute -bottom-1 left-0 -z-10 h-3 w-full -rotate-2 bg-amber-300/80" />
             </span>
           </h1>
 
           <p className="mb-7 max-w-lg text-base leading-relaxed text-slate-600 sm:text-lg">
-            {t.common.tagline} Build confidence one fun, everyday challenge at a time.
+            {t.common.tagline} {t.landingPage.subcopy}
           </p>
 
           <div className="flex flex-col items-start gap-3">
@@ -46,10 +46,10 @@ export const LandingPage: React.FC = () => {
               icon={<ArrowRight className="h-5 w-5" />}
               className="text-base shadow-md hover:shadow-lg sm:text-lg"
             >
-              {isOnboarded ? 'Open today’s challenge' : 'Start your first challenge'}
+              {isOnboarded ? t.landingPage.ctaResume : t.landingPage.ctaStart}
             </Button>
             <span className="text-xs font-semibold text-slate-500">
-              Free to start <span className="px-1.5 text-amber-600">•</span> No sign-up needed
+              {t.landingPage.freeNote}
             </span>
           </div>
 
@@ -67,29 +67,29 @@ export const LandingPage: React.FC = () => {
             <div className="mb-7 flex items-center justify-between gap-3">
               <span className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-emerald-800">
                 <Flame className="h-4 w-4 fill-amber-400 text-amber-600" />
-                A taste of today’s challenge
+                {t.landingPage.tasteTitle}
               </span>
               <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-900">
-                +50 pts
+                +50 {t.common.pts}
               </span>
             </div>
 
-            <span className="text-xs font-bold text-slate-400">MONEY SMARTS</span>
+            <span className="text-xs font-bold text-slate-400">{t.landingPage.moneySmarts}</span>
             <h2 className="mt-1 text-2xl font-black leading-tight text-[#183b2a] sm:text-3xl">
-              Market day maths
+              {t.landingPage.sampleTitle}
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-slate-600">
-              You buy 3 exercise books at ₦350 each and pay with ₦2,000. How much change should you get?
+              {t.landingPage.sampleDesc}
             </p>
 
             <div className="mt-6 flex items-center justify-between border-t border-dashed border-slate-200 pt-4">
               <span className="flex items-center gap-2 text-xs font-bold text-slate-500">
                 <BookOpenCheck className="h-4 w-4 text-emerald-700" />
-                Real-world skills
+                {t.landingPage.realWorldSkills}
               </span>
               <span className="flex items-center gap-2 text-xs font-bold text-slate-500">
                 <Trophy className="h-4 w-4 text-amber-600" />
-                Earn badges
+                {t.landingPage.earnBadges}
               </span>
             </div>
           </div>
@@ -102,8 +102,8 @@ export const LandingPage: React.FC = () => {
             <Flame className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="text-sm font-black text-[#183b2a]">A new challenge daily</h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">Small steps that make learning a habit.</p>
+            <h3 className="text-sm font-black text-[#183b2a]">{t.landingPage.feat1Title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.landingPage.feat1Desc}</p>
           </div>
         </div>
         <div className="flex items-start gap-3">
@@ -111,8 +111,8 @@ export const LandingPage: React.FC = () => {
             <BookOpenCheck className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="text-sm font-black text-[#183b2a]">Skills for the real world</h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">Practice money smarts, decision-making and more.</p>
+            <h3 className="text-sm font-black text-[#183b2a]">{t.landingPage.feat2Title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.landingPage.feat2Desc}</p>
           </div>
         </div>
         <div className="flex items-start gap-3">
@@ -120,8 +120,8 @@ export const LandingPage: React.FC = () => {
             <Trophy className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="text-sm font-black text-[#183b2a]">Progress worth celebrating</h3>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">Collect points, streaks and badges as you grow.</p>
+            <h3 className="text-sm font-black text-[#183b2a]">{t.landingPage.feat3Title}</h3>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">{t.landingPage.feat3Desc}</p>
           </div>
         </div>
       </section>

@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../hooks/useApp';
+import { useLanguage } from '../../hooks/useLanguage';
 import { ImoleLogo } from '../common/ImoleLogo';
 
 export const ChildNavbar: React.FC = () => {
   const { profile } = useApp();
+  const { t } = useLanguage();
 
   return (
     <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
@@ -15,7 +17,7 @@ export const ChildNavbar: React.FC = () => {
           </div>
           <div className="flex flex-col text-left">
             <span className="font-black text-lg text-[#a73605] leading-none tracking-tight">IMOLE</span>
-            <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">Daily Skills</span>
+            <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">{t.nav.dailySkills}</span>
           </div>
         </Link>
 

@@ -20,7 +20,7 @@ const LEARNING_ICONS = ['🧮', '🧩', '💡', '📚', '❤️', '💬', '🎯'
 export const ChallengeResultPage: React.FC = () => {
   const { challengeId } = useParams<{ challengeId: string }>();
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { profile } = useApp();
   const { challenge: dailyChallenge } = useDailyChallenge();
 
@@ -107,7 +107,7 @@ export const ChallengeResultPage: React.FC = () => {
     } else {
       try {
         await navigator.clipboard.writeText(text);
-        alert('Progress copied to clipboard!');
+        alert(t.challengeResult.copiedAlert);
       } catch {
         /* clipboard blocked */
       }
@@ -115,7 +115,7 @@ export const ChallengeResultPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFF8F6] flex flex-col items-center px-5 pt-10 pb-10 relative overflow-hidden">
+    <div className="min-h-full bg-[#FFF8F6] flex flex-col items-center px-5 pt-10 pb-12 relative overflow-hidden">
 
       {/* CSS confetti burst — no package needed */}
       {confettiPieces.map((i) => {
@@ -160,10 +160,10 @@ export const ChallengeResultPage: React.FC = () => {
         {/* ── Heading ── */}
         <div className="text-center">
           <h1 className="text-2xl font-black text-[#1F1612] mb-1">
-            Great Job {firstName}!
+            {t.challengeResult.greatJob} {firstName}!
           </h1>
           <p className="text-sm text-[#6B5E57] leading-relaxed">
-            {encouragement || "You're doing amazing! Keep up the bright energy."}
+            {encouragement || t.challengeResult.defaultEncouragement}
           </p>
         </div>
 
@@ -176,7 +176,7 @@ export const ChallengeResultPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs font-semibold text-[#9E9189] uppercase tracking-wide">
-            Total Score
+            {t.challengeResult.totalScore}
           </p>
 
           {feedback && (
@@ -184,12 +184,12 @@ export const ChallengeResultPage: React.FC = () => {
               {feedback.isSynced ? (
                 <span className="text-[#059669] bg-[#ECFDF5] border border-[#A7F3D0] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#10B981]" />
-                  Synced with IMOLE Cloud
+                  {t.challengeResult.syncedCloud}
                 </span>
               ) : (
                 <span className="text-[#B45309] bg-[#FEF3C7] border border-[#FDE68A] px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
-                  Saved offline • Pending sync
+                  {t.challengeResult.savedOffline}
                 </span>
               )}
             </div>
@@ -201,7 +201,7 @@ export const ChallengeResultPage: React.FC = () => {
           <div className="flex items-start gap-2 mb-1.5">
             <span className="text-base mt-0.5">💡</span>
             <p className="text-xs font-black text-[#92400E] uppercase tracking-wide">
-              Quick Tip
+              {t.challengeResult.quickTip}
             </p>
           </div>
           <p className="text-sm text-[#78350F] leading-relaxed pl-6">
@@ -212,7 +212,7 @@ export const ChallengeResultPage: React.FC = () => {
         {/* ── What you learned ── */}
         <div className="w-full bg-white rounded-3xl border border-[#F0E6E0] shadow-sm px-5 py-4">
           <h3 className="text-base font-black text-[#1F1612] mb-3">
-            What you learned
+            {t.challengeResult.whatYouLearned}
           </h3>
           <div className="flex flex-col gap-2.5">
             {learningOutcomes.map((item, i) => (
@@ -233,7 +233,7 @@ export const ChallengeResultPage: React.FC = () => {
           onClick={handleNextChallenge}
           className="w-full flex items-center justify-center gap-2 py-4 bg-[#B83806] text-white rounded-full font-bold text-base shadow-md active:scale-95 transition-transform"
         >
-          Next Challenge
+          {t.challengeResult.nextChallenge}
           <ArrowRight className="w-5 h-5" />
         </button>
 
@@ -243,7 +243,7 @@ export const ChallengeResultPage: React.FC = () => {
           className="w-full flex items-center justify-center gap-2 py-4 bg-[#F0E6E0] text-[#6B5E57] rounded-full font-semibold text-base active:scale-95 transition-transform"
         >
           <Home className="w-4 h-4" />
-          Back to Home
+          {t.challengeResult.backToHome}
         </button>
 
         {/* ── Share Progress link ── */}
@@ -252,7 +252,7 @@ export const ChallengeResultPage: React.FC = () => {
           className="flex items-center gap-1.5 text-sm font-semibold text-[#B83806] hover:opacity-80 transition-opacity"
         >
           <Share2 className="w-4 h-4" />
-          Share Progress
+          {t.challengeResult.shareProgress}
         </button>
 
       </div>

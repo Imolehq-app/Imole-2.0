@@ -47,6 +47,7 @@ const StreakTrack: React.FC<{ current: number }> = ({ current }) => (
 // Skill label badge
 // ──────────────────────────────────────────────
 const SkillBadge: React.FC<{ skillId: string }> = ({ skillId }) => {
+  const { t } = useLanguage();
   const skill = SKILLS_DATA[skillId as keyof typeof SKILLS_DATA];
 
   const skillEmojiMap: Record<string, string> = {
@@ -58,15 +59,15 @@ const SkillBadge: React.FC<{ skillId: string }> = ({ skillId }) => {
   };
 
   const labelMap: Record<string, string> = {
-    'mental-math-logic': 'Mental Math',
-    'financial-literacy': 'Financial Literacy',
-    'persuasive-speaking': 'Persuasive Speaking',
-    'creative-problem-solving': 'Problem Solving',
-    'emotional-intelligence': 'Emotional Intelligence',
+    'mental-math-logic': t.skills.mentalMathShort,
+    'financial-literacy': t.skills.financialLiteracy,
+    'persuasive-speaking': t.skills.persuasiveSpeaking,
+    'creative-problem-solving': t.skills.creativeProblemSolvingShort,
+    'emotional-intelligence': t.skills.emotionalIntelligence,
   };
 
   const emoji = skillEmojiMap[skillId] || '🧠';
-  const label = labelMap[skillId] || skill?.name || 'Life Skill';
+  const label = labelMap[skillId] || skill?.name || t.skills.lifeSkill;
 
   return (
     <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#fef2f2] text-[#991b1b] border border-[#fecdd3]">
@@ -84,7 +85,7 @@ export const HomeDashboardPage: React.FC = () => {
   const { profile, streak, progress } = useApp();
   const { challenge, isCompleted: isDailyCompleted } = useDailyChallenge();
   const { currentUserEntry } = useLeaderboard();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   const allChallenges = ChallengeService.getAllChallenges();
 
@@ -105,7 +106,7 @@ export const HomeDashboardPage: React.FC = () => {
   const completedCount = progress.totalCompleted ?? 0;
 
   return (
-    <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-5 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
+    <div className="min-h-full bg-[#faf8f5]/50 md:bg-white flex flex-col pt-5 px-4 sm:px-8 pb-10 sm:pb-12 animate-in fade-in duration-300">
       <div className="max-w-xl w-full mx-auto flex flex-col gap-4">
 
         {/* ── Hey, Name Header ── */}
@@ -117,7 +118,7 @@ export const HomeDashboardPage: React.FC = () => {
           >
             <UserCircle className="w-8 h-8 text-slate-400 stroke-[1.5] group-hover:text-[#a73605] transition-colors" />
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Hey, <span className="text-[#a73605]">{displayName}</span>
+              {t.dashboard.hey} <span className="text-[#a73605]">{displayName}</span>
             </h1>
           </Link>
         </div>
@@ -139,7 +140,7 @@ export const HomeDashboardPage: React.FC = () => {
 
           <div className="relative z-10 flex flex-col">
             <span className="text-xs font-bold text-amber-950/70 uppercase tracking-wide">
-              Current Streak
+              {t.dashboard.currentStreak}
             </span>
 
             <div className="flex items-baseline mt-1">
@@ -147,12 +148,12 @@ export const HomeDashboardPage: React.FC = () => {
                 {streak.currentStreak ?? 0}
               </span>
               <span className="text-xl font-bold text-[#682006] ml-2">
-                days
+                {t.dashboard.days}
               </span>
             </div>
 
             <p className="text-sm font-semibold text-amber-950/85 mt-2 flex items-center gap-1">
-              Keep going! You&apos;re on fire. <span>🔥</span>
+              {t.dashboard.keepGoingFire} <span>🔥</span>
             </p>
 
             {/* Streak Milestones */}
@@ -166,7 +167,7 @@ export const HomeDashboardPage: React.FC = () => {
           <div className="flex items-center gap-2 mb-3">
             <SkillBadge skillId={challenge.skillId} />
             <span className="text-xs font-semibold text-slate-400 ml-1">
-              5 mins
+              {t.dashboard.mins}
             </span>
           </div>
 
@@ -189,10 +190,10 @@ export const HomeDashboardPage: React.FC = () => {
               }`}
           >
             {isDailyCompleted ? (
-              <span>Challenge Completed Today ✅</span>
+              <span>{t.dashboard.completedToday}</span>
             ) : (
               <>
-                <span>Start Challenge</span>
+                <span>{t.dashboard.startChallenge}</span>
                 <span className="text-base font-bold">→</span>
               </>
             )}
@@ -204,7 +205,7 @@ export const HomeDashboardPage: React.FC = () => {
           {/* Rank Card */}
           <div className="bg-white border border-slate-100/90 rounded-3xl p-4 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col items-center justify-center text-center min-h-35">
             <span className="text-3xl mb-1 filter drop-shadow-xs">🏆</span>
-            <span className="text-xs font-semibold text-slate-500">Rank</span>
+            <span className="text-xs font-semibold text-slate-500">{t.dashboard.rank}</span>
             <span className="text-2xl font-black text-slate-900 mt-0.5">
               #{typeof userRank === 'number' ? userRank : '8'}
             </span>
@@ -218,7 +219,7 @@ export const HomeDashboardPage: React.FC = () => {
                 📚
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500">Completed</p>
+                <p className="text-[11px] font-semibold text-slate-500">{t.dashboard.completed}</p>
                 <p className="text-lg font-black text-slate-900 leading-tight">
                   {completedCount}
                 </p>
@@ -231,7 +232,7 @@ export const HomeDashboardPage: React.FC = () => {
                 ⭐
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500">Avg Score</p>
+                <p className="text-[11px] font-semibold text-slate-500">{t.dashboard.avgScore}</p>
                 <p className="text-lg font-black text-slate-900 leading-tight">
                   {avgScore}
                 </p>
@@ -246,7 +247,7 @@ export const HomeDashboardPage: React.FC = () => {
           className="w-full bg-white border border-slate-100/90 rounded-2xl p-4 px-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex items-center justify-between hover:bg-slate-50/80 active:scale-[0.99] transition-all cursor-pointer text-left"
         >
           <div>
-            <p className="text-xs font-semibold text-slate-500">All Challenges</p>
+            <p className="text-xs font-semibold text-slate-500">{t.dashboard.allChallenges}</p>
             <p className="text-xl font-black text-slate-900 mt-0.5">
               {allChallenges.length || 45}
             </p>

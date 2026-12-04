@@ -29,7 +29,7 @@ export const ChildLayout: React.FC = () => {
     location.pathname.startsWith('/child/challenge/result');
 
   return (
-    <div className="h-screen w-full bg-[#FFF8F6] md:bg-white flex flex-col md:flex-row relative overflow-hidden">
+    <div className="h-dvh w-full bg-[#FFF8F6] md:bg-white flex flex-col md:flex-row relative overflow-hidden">
       {/* Desktop Left Sidebar */}
       {!isOnboardingPage && !isFullScreenPage && (
         <ChildSidebar className="hidden md:flex shrink-0 h-full overflow-y-auto" />
@@ -44,7 +44,7 @@ export const ChildLayout: React.FC = () => {
           </div>
         )}
 
-        <main className="flex-1 w-full flex flex-col overflow-y-auto pb-16 md:pb-8">
+        <main className="flex-1 w-full min-h-0 overflow-y-auto">
           <Outlet />
         </main>
 

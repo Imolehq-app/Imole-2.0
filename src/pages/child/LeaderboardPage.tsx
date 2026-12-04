@@ -1,11 +1,13 @@
 import React from 'react';
 import { useApp } from '../../hooks/useApp';
 import { useLeaderboard } from '../../hooks/useLeaderboard';
+import { useLanguage } from '../../hooks/useLanguage';
 import { getAvatarEmoji } from '../../utils/avatarUtils';
 
 export const LeaderboardPage: React.FC = () => {
   const { profile, streak, progress } = useApp();
   const { entries, currentUserEntry, period, setPeriod, isLoading } = useLeaderboard();
+  const { t } = useLanguage();
 
   const userRank = currentUserEntry?.rank ?? 1;
   const userStreak = currentUserEntry?.streak ?? (streak.currentStreak > 0 ? streak.currentStreak : 1);
@@ -38,14 +40,14 @@ export const LeaderboardPage: React.FC = () => {
   const restEntries = entries.slice(3);
 
   return (
-    <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-4 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
+    <div className="min-h-full bg-[#faf8f5]/50 md:bg-white flex flex-col pt-4 px-4 sm:px-8 pb-10 sm:pb-12 animate-in fade-in duration-300">
       <div className="max-w-md w-full mx-auto flex flex-col items-center text-center gap-4">
 
         {/* ── Heading ── */}
         <div className="flex items-center gap-2 pt-1">
           <span className="text-2xl filter drop-shadow-xs">🏆</span>
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight font-sans">
-            Leaderboard
+            {t.leaderboardPage.title}
           </h1>
         </div>
 
@@ -59,7 +61,7 @@ export const LeaderboardPage: React.FC = () => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Weekly
+            {t.leaderboardPage.weekly}
           </button>
           <button
             onClick={() => setPeriod('all_time')}
@@ -69,16 +71,16 @@ export const LeaderboardPage: React.FC = () => {
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            All Time
+            {t.leaderboardPage.allTime}
           </button>
         </div>
 
         {/* ── Status Pill ── */}
         <div className="inline-flex items-center justify-center bg-[#a73605] text-white text-xs sm:text-sm font-bold px-6 py-2 rounded-full shadow-sm">
           {isLoading ? (
-            <span>Updating champion ranks... 🌟</span>
+            <span>{t.leaderboardPage.updatingRanks}</span>
           ) : (
-            <span>You&apos;re #{userRank}! Keep shining! 🔥</span>
+            <span>{t.leaderboardPage.rankPrefix}{userRank}{t.leaderboardPage.rankSuffix}</span>
           )}
         </div>
 
@@ -99,7 +101,7 @@ export const LeaderboardPage: React.FC = () => {
                 {top2.anonymousName.replace(' (You)', '')}
               </p>
               <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                {top2.points} pt
+                {top2.points} {t.leaderboardPage.pt}
               </p>
             </div>
           </div>
@@ -122,7 +124,7 @@ export const LeaderboardPage: React.FC = () => {
                 {top1.anonymousName.replace(' (You)', '')}
               </p>
               <p className="text-xs font-bold text-amber-800 mt-0.5">
-                {top1.points} pt
+                {top1.points} {t.leaderboardPage.pt}
               </p>
             </div>
           </div>
@@ -142,7 +144,7 @@ export const LeaderboardPage: React.FC = () => {
                 {top3.anonymousName.replace(' (You)', '')}
               </p>
               <p className="text-xs font-semibold text-slate-500 mt-0.5">
-                {top3.points} pt
+                {top3.points} {t.leaderboardPage.pt}
               </p>
             </div>
           </div>
@@ -166,17 +168,17 @@ export const LeaderboardPage: React.FC = () => {
                     </div>
                     <div>
                       <p className="text-sm font-extrabold text-white leading-tight">
-                        You
+                        {t.leaderboardPage.you}
                       </p>
                       <div className="inline-flex items-center gap-1 bg-white/20 px-2 py-0.5 rounded-full text-[10px] font-bold text-white mt-0.5">
                         <span>🔥</span>
-                        <span>{item.streak || userStreak} day streak!</span>
+                        <span>{item.streak || userStreak} {t.leaderboardPage.dayStreakExclaim}</span>
                       </div>
                     </div>
                   </div>
 
                   <span className="text-sm font-black text-white">
-                    {item.points || userPoints} pt
+                    {item.points || userPoints} {t.leaderboardPage.pt}
                   </span>
                 </div>
               );
@@ -200,14 +202,14 @@ export const LeaderboardPage: React.FC = () => {
                     </p>
                     {item.streak > 0 && (
                       <span className="text-[10px] font-semibold text-slate-400">
-                        🔥 {item.streak} day streak
+                        🔥 {item.streak} {t.leaderboardPage.dayStreak}
                       </span>
                     )}
                   </div>
                 </div>
 
                 <span className="text-xs font-bold text-slate-500">
-                  {item.points} pt
+                  {item.points} {t.leaderboardPage.pt}
                 </span>
               </div>
             );

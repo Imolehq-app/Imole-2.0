@@ -10,6 +10,28 @@ import type {
   UpdateAdminPayload,
   UpdateAdminResponse,
 } from '../../types/adminApi';
+import type {
+  GetChallengesParams,
+  GetChallengesResponse,
+  CreateChallengePayload,
+  CreateChallengeResponse,
+  GetChallengeResponse,
+  UpdateChallengePayload,
+  UpdateChallengeResponse,
+  DeleteChallengeResponse,
+  GetSkillsResponse,
+  GetTranslationsResponse,
+  AddTranslationPayload,
+  AddTranslationResponse,
+  BackendLanguage,
+  UpdateTranslationPayload,
+  UpdateTranslationResponse,
+} from '../../types/adminChallengeApi';
+import type {
+  GetMetricsResponse,
+  StartExportResponse,
+  ExportJobResult,
+} from '../../types/adminAnalyticsApi';
 
 const TOKEN_KEY = 'imole_v1_admin_token';
 const ADMIN_USER_KEY = 'imole_v1_admin_user';
@@ -160,8 +182,34 @@ export class AdminApiClient {
       } as unknown as T;
     }
 
+    // Forbidden / Deactivated account handling
+    if (res.status === 403 && !isPublic) {
+      let errorMsg = 'Access forbidden.';
+      try {
+        const body = await res.json();
+        if (body.message) errorMsg = body.message;
+        const lower = errorMsg.toLowerCase();
+        if (lower.includes('inactive') || lower.includes('deactivated')) {
+          this.notifySessionExpired();
+        }
+      } catch {
+        // use default errorMsg
+      }
+      return {
+        success: false,
+        message: errorMsg,
+      } as unknown as T;
+    }
+
     try {
       const json = await res.json();
+      if (!res.ok && typeof json === 'object' && json !== null) {
+        return {
+          success: false,
+          message: json.message || json.error || `Request failed with status ${res.status}`,
+          ...json,
+        } as T;
+      }
       return json as T;
     } catch {
       if (!res.ok) {
@@ -242,6 +290,176 @@ export class AdminApiClient {
       method: 'PATCH',
       body: JSON.stringify(payload),
     });
+  }
+
+  /**
+   * Get all skills: GET /skills
+   */
+  static async getSkills(): Promise<GetSkillsResponse> {
+    return this.request<GetSkillsResponse>('/skills', { method: 'GET' }, true);
+  }
+
+  /**
+   * List challenges: GET /admin/challenges
+   */
+  static async getChallenges(params: GetChallengesParams = {}): Promise<GetChallengesResponse> {
+    const query = new URLSearchParams();
+    if (params.skillId) query.set('skillId', params.skillId);
+    if (params.difficulty) query.set('difficulty', params.difficulty);
+    if (params.isActive !== undefined) query.set('isActive', params.isActive);
+    if (params.page !== undefined) query.set('page', String(params.page));
+    if (params.limit !== undefined) query.set('limit', String(params.limit));
+
+    const queryString = query.toString();
+    const endpoint = queryString ? `/admin/challenges?${queryString}` : '/admin/challenges';
+    return this.request<GetChallengesResponse>(endpoint, { method: 'GET' });
+  }
+
+  /**
+   * Get single challenge: GET /admin/challenges/{id}
+   */
+  static async getChallenge(id: string): Promise<GetChallengeResponse> {
+    return this.request<GetChallengeResponse>(`/admin/challenges/${id}`, { method: 'GET' });
+  }
+
+  /**
+   * Create challenge: POST /admin/challenges
+   */
+  static async createChallenge(payload: CreateChallengePayload): Promise<CreateChallengeResponse> {
+    return this.request<CreateChallengeResponse>('/admin/challenges', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Update challenge: PATCH /admin/challenges/{id}
+   */
+  static async updateChallenge(
+    id: string,
+    payload: UpdateChallengePayload
+  ): Promise<UpdateChallengeResponse> {
+    return this.request<UpdateChallengeResponse>(`/admin/challenges/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Deactivate/Soft-delete challenge: DELETE /admin/challenges/{id}
+   */
+  static async deleteChallenge(id: string): Promise<DeleteChallengeResponse> {
+    return this.request<DeleteChallengeResponse>(`/admin/challenges/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /**
+   * List translations for a challenge: GET /admin/challenges/{id}/translations
+   */
+  static async getTranslations(challengeId: string): Promise<GetTranslationsResponse> {
+    return this.request<GetTranslationsResponse>(`/admin/challenges/${challengeId}/translations`, {
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Add a translation: POST /admin/challenges/{id}/translations
+   */
+  static async addTranslation(
+    challengeId: string,
+    payload: AddTranslationPayload
+  ): Promise<AddTranslationResponse> {
+    return this.request<AddTranslationResponse>(`/admin/challenges/${challengeId}/translations`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
+  /**
+   * Edit one translation: PATCH /admin/challenges/{id}/translations/{language}
+   */
+  static async updateTranslation(
+    challengeId: string,
+    language: BackendLanguage,
+    payload: UpdateTranslationPayload
+  ): Promise<UpdateTranslationResponse> {
+    return this.request<UpdateTranslationResponse>(
+      `/admin/challenges/${challengeId}/translations/${language}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(payload),
+      }
+    );
+  }
+
+  /**
+   * Get Platform Metrics (Super Admin only): GET /admin/metrics
+   */
+  static async getMetrics(): Promise<GetMetricsResponse> {
+    return this.request<GetMetricsResponse>('/admin/metrics', {
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Start Background CSV Export (Super Admin only): GET /admin/analytics/export
+   */
+  static async startExport(): Promise<StartExportResponse> {
+    return this.request<StartExportResponse>('/admin/analytics/export', {
+      method: 'GET',
+    });
+  }
+
+  /**
+   * Check Export Job Status or Download CSV (Super Admin only): GET /admin/analytics/export/{jobId}
+   * Returns { isCsv: false, data } while running, or { isCsv: true, csvText } when ready.
+   */
+  static async getExportJob(jobId: string): Promise<ExportJobResult> {
+    const token = this.getToken();
+    const headers: Record<string, string> = {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+
+    const res = await fetch(`${API_BASE_URL}/admin/analytics/export/${encodeURIComponent(jobId)}`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (res.status === 401) {
+      this.clearToken();
+      this.notifySessionExpired();
+      throw new Error('Admin session expired. Please log in again.');
+    }
+
+    if (res.status === 403) {
+      throw new Error('Access forbidden: Super Admin privileges required to view or export analytics.');
+    }
+
+    if (!res.ok) {
+      let errMessage = `Export request failed with HTTP ${res.status}`;
+      try {
+        const json = await res.json();
+        if (json?.message) errMessage = json.message;
+      } catch {
+        // ignore JSON parse error
+      }
+      throw new Error(errMessage);
+    }
+
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('text/csv')) {
+      const csvText = await res.text();
+      return { isCsv: true, csvText };
+    }
+
+    try {
+      const data = await res.json();
+      return { isCsv: false, data };
+    } catch {
+      const text = await res.text();
+      return { isCsv: true, csvText: text };
+    }
   }
 
   /**

@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { ParentProfileService } from '../../services/parentProfileService';
 import { useProfile } from '../../hooks/useProfile';
+import { useLanguage } from '../../hooks/useLanguage';
 
 const GoogleLogo: React.FC = () => (
   <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24">
@@ -16,6 +17,7 @@ const GoogleLogo: React.FC = () => (
 export const ParentAuthPage: React.FC = () => {
   const navigate = useNavigate();
   const { profile: childProfile } = useProfile();
+  const { t } = useLanguage();
 
   const handleGoogleAuth = () => {
     ParentProfileService.saveProfile({
@@ -62,12 +64,12 @@ export const ParentAuthPage: React.FC = () => {
 
           {/* Join the Light! */}
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-2">
-            Join the Light!
+            {t.parentFlow.joinLight}
           </h1>
 
           {/* Subtitle */}
           <p className="text-sm text-slate-500 font-medium max-w-xs leading-relaxed mb-10">
-            Start your journey and be the brightest among your peers.
+            {t.parentFlow.joinSubtitle}
           </p>
 
           {/* Google button */}
@@ -77,7 +79,7 @@ export const ParentAuthPage: React.FC = () => {
             className="w-full py-4 px-5 rounded-full bg-white border border-slate-200 text-slate-800 font-semibold text-sm flex items-center justify-center gap-3 shadow-sm hover:bg-slate-50 hover:border-slate-300 active:scale-[0.99] transition-all cursor-pointer mb-3"
           >
             <GoogleLogo />
-            <span>Sign up / Sign in with Google</span>
+            <span>{t.parentFlow.signInGoogle}</span>
           </button>
 
           {/* Email button */}
@@ -86,18 +88,18 @@ export const ParentAuthPage: React.FC = () => {
             onClick={() => navigate('/parent/language')}
             className="w-full py-4 px-5 rounded-full bg-[#FFF1ED] hover:bg-[#FFE4D9] active:scale-[0.99] text-[#B83806] font-semibold text-sm flex items-center justify-center transition-all cursor-pointer mb-6"
           >
-            Sign up with Email
+            {t.parentFlow.signUpEmail}
           </button>
 
           {/* Log in link */}
           <p className="text-sm text-slate-500">
-            Already have an account?{' '}
+            {t.parentFlow.alreadyHaveAccount}{' '}
             <button
               type="button"
               onClick={() => navigate('/parent/login')}
               className="font-bold text-[#B83806] hover:underline cursor-pointer"
             >
-              Log in
+              {t.parentFlow.logIn}
             </button>
           </p>
         </div>

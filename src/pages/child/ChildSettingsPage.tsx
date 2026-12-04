@@ -64,8 +64,8 @@ const clearCachedLinkCode = () => {
 
 export const ChildSettingsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { profile, progress } = useApp();
-  const { language, setLanguage } = useLanguage();
+  const { profile, progress, refreshState } = useApp();
+  const { language, setLanguage, t } = useLanguage();
   const { updateProfile, generateLinkCode } = useProfile();
 
   const [isLangDropdownOpen, setIsLangDropdownOpen] = useState(false);
@@ -92,13 +92,13 @@ export const ChildSettingsPage: React.FC = () => {
   const badgesCount = Math.max(1, Math.floor(progress.totalPoints / 25));
 
   const languages: { id: SupportedLanguage; label: string }[] = [
-    { id: 'en', label: 'English' },
-    { id: 'pcm', label: 'Pidgin' },
-    { id: 'yo', label: 'Yoruba' },
+    { id: 'en', label: t.aboutYourself.langEnglish },
+    { id: 'pcm', label: t.aboutYourself.langPidgin },
+    { id: 'yo', label: t.aboutYourself.langYoruba },
   ];
 
   const currentLangLabel =
-    languages.find((l) => l.id === language)?.label || 'English';
+    languages.find((l) => l.id === language)?.label || t.aboutYourself.langEnglish;
 
   // Fetch link code from server or reuse active unexpired cached code
   const fetchNewLinkCode = async (forceFresh = false) => {
@@ -182,7 +182,7 @@ export const ChildSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-4 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
+    <div className="min-h-full bg-[#faf8f5]/50 md:bg-white flex flex-col pt-4 px-4 sm:px-8 pb-10 sm:pb-12 animate-in fade-in duration-300">
       <div className="max-w-md w-full mx-auto flex flex-col gap-4">
 
         {/* ── Top Bar ── */}
@@ -196,7 +196,7 @@ export const ChildSettingsPage: React.FC = () => {
           </button>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <span>⚙️</span>
-            <span>Settings</span>
+            <span>{t.settingsPage.title}</span>
           </h1>
         </div>
 
@@ -211,7 +211,7 @@ export const ChildSettingsPage: React.FC = () => {
                 {displayName}
               </h2>
               <p className="text-xs sm:text-sm font-semibold text-slate-500 mt-0.5">
-                Age: {displayAge} • @{profile?.anonymousNickname || 'Hero'}
+                {t.settingsPage.agePrefix} {displayAge} • @{profile?.anonymousNickname || 'Hero'}
               </p>
             </div>
           </div>
@@ -230,15 +230,15 @@ export const ChildSettingsPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-sm font-bold text-amber-950">
               <LinkIcon className="w-4 h-4 text-[#a73605]" />
-              <span>Link with Parent</span>
+              <span>{t.settingsPage.linkWithParent}</span>
             </div>
             <span className="text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full border border-amber-200/60">
-              6-char code
+              {t.settingsPage.codeBadge}
             </span>
           </div>
 
           <p className="text-xs text-slate-600 font-medium leading-relaxed">
-            Generate a secure 6-character code so your parent can connect and view your learning badges on their phone.
+            {t.settingsPage.linkDescription}
           </p>
 
           <button
@@ -246,7 +246,7 @@ export const ChildSettingsPage: React.FC = () => {
             className="w-full py-3 px-4 rounded-2xl bg-[#a73605] hover:bg-[#8e2e04] active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Generate Parent Link Code</span>
+            <span>{t.settingsPage.generateCodeBtn}</span>
           </button>
         </div>
 
@@ -254,7 +254,7 @@ export const ChildSettingsPage: React.FC = () => {
         <div className="w-full bg-white rounded-3xl p-5 border border-slate-100/90 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col gap-3 text-left">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
             <Globe className="w-4 h-4 text-blue-600" />
-            <span>Language</span>
+            <span>{t.settingsPage.language}</span>
           </div>
 
           <button
@@ -275,10 +275,11 @@ export const ChildSettingsPage: React.FC = () => {
                 return (
                   <button
                     key={l.id}
-                    onClick={() => {
+                    onClick={async () => {
                       setLanguage(l.id);
-                      updateProfile({ preferredLanguage: l.id });
                       setIsLangDropdownOpen(false);
+                      await updateProfile({ preferredLanguage: l.id });
+                      refreshState();
                     }}
                     className={`py-2.5 px-3 rounded-xl text-xs font-bold text-center transition-all cursor-pointer ${
                       isSelected
@@ -298,7 +299,7 @@ export const ChildSettingsPage: React.FC = () => {
         <div className="w-full bg-white rounded-3xl p-5 border border-slate-100/90 shadow-[0_2px_12px_rgba(0,0,0,0.03)] flex flex-col gap-3 text-left">
           <div className="flex items-center gap-2 text-sm font-bold text-slate-800">
             <BarChart2 className="w-4 h-4 text-emerald-600" />
-            <span>Your Stats</span>
+            <span>{t.settingsPage.yourStats}</span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 w-full">
@@ -308,7 +309,7 @@ export const ChildSettingsPage: React.FC = () => {
                 {completedLessons}
               </span>
               <span className="text-xs font-semibold text-slate-600 mt-0.5">
-                Challenges Done
+                {t.settingsPage.challengesDone}
               </span>
             </div>
 
@@ -318,7 +319,7 @@ export const ChildSettingsPage: React.FC = () => {
                 {badgesCount}
               </span>
               <span className="text-xs font-semibold text-slate-600 mt-0.5">
-                Badges
+                {t.settingsPage.badges}
               </span>
             </div>
           </div>
@@ -330,13 +331,13 @@ export const ChildSettingsPage: React.FC = () => {
           className="w-full py-3.5 px-6 rounded-full border-2 border-[#a73605] bg-white text-[#a73605] font-bold text-sm flex items-center justify-center gap-2 shadow-xs hover:bg-orange-50 active:scale-[0.99] transition-all cursor-pointer mt-2"
         >
           <span>👨‍👩‍👧</span>
-          <span>Parent Dashboard</span>
+          <span>{t.settingsPage.parentDashboard}</span>
           <ArrowRight className="w-4 h-4" />
         </button>
 
         {/* ── Version Footer ── */}
         <p className="text-xs text-slate-400 text-center mt-1">
-          Imole App v2.0 • Connected to Hosted API
+          {t.settingsPage.versionFooter}
         </p>
 
       </div>
@@ -345,23 +346,23 @@ export const ChildSettingsPage: React.FC = () => {
       <Modal
         isOpen={isLinkModalOpen}
         onClose={() => setIsLinkModalOpen(false)}
-        title="Parent Link Code"
+        title={t.settingsPage.modalTitle}
       >
         <div className="flex flex-col items-center text-center gap-4 py-2">
           <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">
-            Give this code to your parent. They will enter it in their Parent Dashboard to link your profile.
+            {t.settingsPage.modalDesc}
           </p>
 
           {isGeneratingCode ? (
             <div className="py-8 flex flex-col items-center gap-2">
               <div className="w-8 h-8 border-3 border-amber-300 border-t-[#a73605] rounded-full animate-spin" />
-              <span className="text-xs font-bold text-slate-500">Generating live code from server...</span>
+              <span className="text-xs font-bold text-slate-500">{t.settingsPage.generatingCode}</span>
             </div>
           ) : linkCodeError ? (
             <div className="w-full flex flex-col items-center gap-3 p-4 bg-rose-50 border border-rose-200 rounded-2xl text-rose-800 text-xs">
               <div className="flex items-center gap-2 font-bold">
                 <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                <span>Code Generation Failed</span>
+                <span>{t.settingsPage.codeGenFailed}</span>
               </div>
               <p className="text-center text-rose-700 leading-relaxed">
                 {linkCodeError}
@@ -372,17 +373,17 @@ export const ChildSettingsPage: React.FC = () => {
                 className="mt-1 px-4 py-2 rounded-xl bg-[#a73605] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs hover:bg-[#8e2e04] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Try Again</span>
+                <span>{t.settingsPage.tryAgain}</span>
               </button>
             </div>
           ) : countdown <= 0 ? (
             <div className="w-full flex flex-col items-center gap-3 p-4 bg-amber-50 border border-amber-200 rounded-2xl text-amber-900 text-xs">
               <div className="flex items-center gap-2 font-bold">
                 <Clock className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Code Expired</span>
+                <span>{t.settingsPage.codeExpired}</span>
               </div>
               <p className="text-center text-slate-600 leading-relaxed">
-                This link code has expired after 10 minutes. Please generate a fresh code.
+                {t.settingsPage.codeExpiredDesc}
               </p>
               <button
                 type="button"
@@ -390,7 +391,7 @@ export const ChildSettingsPage: React.FC = () => {
                 className="mt-1 px-4 py-2 rounded-xl bg-[#a73605] text-white font-bold text-xs flex items-center gap-1.5 shadow-xs hover:bg-[#8e2e04] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                <span>Generate New Code</span>
+                <span>{t.settingsPage.generateNewCode}</span>
               </button>
             </div>
           ) : (
@@ -403,7 +404,7 @@ export const ChildSettingsPage: React.FC = () => {
                 <button
                   onClick={handleCopyCode}
                   className="p-2 rounded-xl bg-white border border-amber-200 text-amber-900 hover:bg-amber-50 active:scale-95 transition-all cursor-pointer shadow-xs"
-                  title="Copy code"
+                  title={t.settingsPage.copyCode}
                 >
                   {isCopied ? (
                     <Check className="w-5 h-5 text-emerald-600 stroke-[2.5]" />
@@ -417,17 +418,17 @@ export const ChildSettingsPage: React.FC = () => {
               <div className="flex items-center justify-between w-full px-1">
                 <div className="flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200/80 px-3.5 py-1.5 rounded-full">
                   <Clock className="w-3.5 h-3.5 text-amber-700" />
-                  <span>Expires in: {formatCountdown(countdown)}</span>
+                  <span>{t.settingsPage.expiresIn} {formatCountdown(countdown)}</span>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => fetchNewLinkCode(true)}
                   className="text-xs font-bold text-[#a73605] hover:underline flex items-center gap-1 cursor-pointer"
-                  title="Generate a new code"
+                  title={t.settingsPage.generateNewCode}
                 >
                   <RotateCcw className="w-3 h-3" />
-                  <span>New code</span>
+                  <span>{t.settingsPage.newCode}</span>
                 </button>
               </div>
             </>
@@ -437,7 +438,7 @@ export const ChildSettingsPage: React.FC = () => {
             onClick={() => setIsLinkModalOpen(false)}
             className="w-full py-3 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all mt-2 cursor-pointer"
           >
-            Close
+            {t.settingsPage.close}
           </button>
         </div>
       </Modal>

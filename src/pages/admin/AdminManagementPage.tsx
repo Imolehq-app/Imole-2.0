@@ -125,11 +125,6 @@ export const AdminManagementPage: React.FC = () => {
       return;
     }
 
-    if (addPassword.length < 8) {
-      setAddFormError('Temporary password must be at least 8 characters.');
-      return;
-    }
-
     setAddFormSubmitting(true);
     try {
       const payload: CreateAdminPayload = {
@@ -234,8 +229,8 @@ export const AdminManagementPage: React.FC = () => {
       return;
     }
 
-    if (resetNewPassword.length < 8) {
-      setResetError('New password must be at least 8 characters.');
+    if (!resetNewPassword) {
+      setResetError('Please enter a new password.');
       return;
     }
 
@@ -598,7 +593,7 @@ export const AdminManagementPage: React.FC = () => {
       ======================================================== */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md overflow-hidden animate-scaleIn">
+          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-scaleIn">
             <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-orange-100 text-[#B83806] flex items-center justify-center font-bold">
@@ -652,13 +647,12 @@ export const AdminManagementPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Temporary Password (min 8 chars)
+                  Temporary Password
                 </label>
                 <div className="relative">
                   <input
                     type={showAddPassword ? 'text' : 'password'}
                     required
-                    minLength={8}
                     value={addPassword}
                     onChange={(e) => setAddPassword(e.target.value)}
                     placeholder="••••••••"
@@ -738,7 +732,7 @@ export const AdminManagementPage: React.FC = () => {
       ======================================================== */}
       {editingAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md overflow-hidden animate-scaleIn">
+          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-scaleIn">
             <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-black text-slate-900">Change Role</h3>
@@ -836,7 +830,7 @@ export const AdminManagementPage: React.FC = () => {
       ======================================================== */}
       {passwordResetAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md overflow-hidden animate-scaleIn">
+          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto animate-scaleIn">
             <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
@@ -866,13 +860,12 @@ export const AdminManagementPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  New Password (min 8 characters)
+                  New Password
                 </label>
                 <div className="relative">
                   <input
                     type={showResetPassword ? 'text' : 'password'}
                     required
-                    minLength={8}
                     value={resetNewPassword}
                     onChange={(e) => setResetNewPassword(e.target.value)}
                     placeholder="••••••••"
@@ -895,7 +888,6 @@ export const AdminManagementPage: React.FC = () => {
                 <input
                   type={showResetPassword ? 'text' : 'password'}
                   required
-                  minLength={8}
                   value={resetConfirmPassword}
                   onChange={(e) => setResetConfirmPassword(e.target.value)}
                   placeholder="••••••••"
@@ -930,7 +922,7 @@ export const AdminManagementPage: React.FC = () => {
       ======================================================== */}
       {deactivatingAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs">
-          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md overflow-hidden p-6 animate-scaleIn">
+          <div className="bg-white rounded-3xl border border-[#EDE8E1] shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6 animate-scaleIn">
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center mb-4 ${
                 deactivatingAdmin.isActive

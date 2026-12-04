@@ -76,7 +76,7 @@ export const FeedbackPage: React.FC = () => {
         onClick={() => navigate('/child/challenge')}
         icon={<ArrowRight className="w-4 h-4" />}
       >
-        Back to Today’s Challenge
+        {t.feedback.backToToday}
       </Button>
     </div>
   );

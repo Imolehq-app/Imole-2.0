@@ -138,6 +138,9 @@ export class ProfileService {
     StorageService.set(StorageKeys.PROFILE, updated);
     if (partial.preferredLanguage) {
       StorageService.set(StorageKeys.LANGUAGE, partial.preferredLanguage);
+      window.dispatchEvent(
+        new CustomEvent('imole:language-updated', { detail: partial.preferredLanguage })
+      );
     }
     return updated;
   }

@@ -37,6 +37,15 @@ export function useDailyChallenge() {
     loadTodayChallenge();
   }, [loadTodayChallenge]);
 
+  // Reload backend daily challenge when child's preferred language is updated
+  useEffect(() => {
+    const handleLangUpdate = () => {
+      loadTodayChallenge();
+    };
+    window.addEventListener('imole:language-updated', handleLangUpdate);
+    return () => window.removeEventListener('imole:language-updated', handleLangUpdate);
+  }, [loadTodayChallenge]);
+
   // Midnight countdown timer
   useEffect(() => {
     const timer = setInterval(() => {

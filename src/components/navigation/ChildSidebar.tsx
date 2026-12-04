@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, TrendingUp, BarChart3, Settings, Puzzle, Users } from 'lucide-react';
 import { ImoleLogo } from '../common/ImoleLogo';
+import { useLanguage } from '../../hooks/useLanguage';
 
 interface ChildSidebarProps {
   className?: string;
@@ -9,6 +10,7 @@ interface ChildSidebarProps {
 
 export const ChildSidebar: React.FC<ChildSidebarProps> = ({ className = '' }) => {
   const location = useLocation();
+  const { t } = useLanguage();
   const isParentFlow = location.pathname.startsWith('/parent');
 
   const isHomeActive =
@@ -41,12 +43,12 @@ export const ChildSidebar: React.FC<ChildSidebarProps> = ({ className = '' }) =>
   const settingsTarget = isParentFlow ? '/parent/language' : '/child/settings';
 
   const navItems = [
-    { to: homeTarget, icon: Home, label: 'Home', isActive: isHomeActive && !isParentFlow },
-    { to: '/child/challenge', icon: Puzzle, label: 'Challenges', isActive: isChallengeActive },
-    { to: progressTarget, icon: TrendingUp, label: 'Progress', isActive: isProgressActive },
-    { to: '/child/leaderboard', icon: BarChart3, label: 'Leaderboard', isActive: isLeaderboardActive },
-    { to: '/parent', icon: Users, label: 'Parent Portal', isActive: isParentActive },
-    { to: settingsTarget, icon: Settings, label: 'Settings', isActive: isSettingsActive },
+    { to: homeTarget, icon: Home, label: t.nav.home, isActive: isHomeActive && !isParentFlow },
+    { to: '/child/challenge', icon: Puzzle, label: t.nav.challenges, isActive: isChallengeActive },
+    { to: progressTarget, icon: TrendingUp, label: t.nav.progress, isActive: isProgressActive },
+    { to: '/child/leaderboard', icon: BarChart3, label: t.nav.leaderboard, isActive: isLeaderboardActive },
+    { to: '/parent', icon: Users, label: t.nav.parentPortal, isActive: isParentActive },
+    { to: settingsTarget, icon: Settings, label: t.nav.settings, isActive: isSettingsActive },
   ];
 
   return (
@@ -64,7 +66,7 @@ export const ChildSidebar: React.FC<ChildSidebarProps> = ({ className = '' }) =>
             IMOLE
           </h1>
           <p className="text-[11px] font-medium text-slate-500 tracking-tight">
-            Be the Light Among Your Peers
+            {t.nav.tagline}
           </p>
         </div>
 
@@ -97,14 +99,14 @@ export const ChildSidebar: React.FC<ChildSidebarProps> = ({ className = '' }) =>
             to="/child/dashboard"
             className="text-[11px] font-semibold text-slate-500 hover:text-[#B83806] transition-colors"
           >
-            ← Switch to Child Portal
+            {t.nav.switchToChild}
           </NavLink>
         ) : (
           <NavLink
             to="/parent"
             className="text-[11px] font-semibold text-slate-500 hover:text-[#B83806] transition-colors"
           >
-            Switch to Parent Portal →
+            {t.nav.switchToParent}
           </NavLink>
         )}
       </div>

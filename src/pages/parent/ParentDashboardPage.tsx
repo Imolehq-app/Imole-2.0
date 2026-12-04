@@ -26,6 +26,7 @@ import {
   ShieldCheck,
   X,
   Sparkles,
+  Globe,
 } from 'lucide-react';
 import type {
   ChildProgressSkillItem,
@@ -34,7 +35,9 @@ import type {
   BackendCertificateItem,
   ShareCardData,
 } from '../../types/parentApi';
+import type { SupportedLanguage } from '../../types/i18n';
 import { useParent } from '../../hooks/useParent';
+import { useLanguage } from '../../hooks/useLanguage';
 import { ParentProfileService } from '../../services/parentProfileService';
 import { LinkChildModal } from '../../components/parent/LinkChildModal';
 import { FocusAreaModal, type FocusSkill } from '../../components/parent/FocusAreaModal';
@@ -179,11 +182,12 @@ interface BottomNavProps {
 }
 
 const BottomNav: React.FC<BottomNavProps> = ({ activeTab, onTabChange }) => {
+  const { t } = useLanguage();
   const tabs: { id: Tab; icon: React.ReactNode; label: string }[] = [
-    { id: 'home', icon: <Home className="w-5 h-5 stroke-[1.8]" />, label: 'Home' },
-    { id: 'challenges', icon: <ListChecks className="w-5 h-5 stroke-[1.8]" />, label: 'Challenges' },
-    { id: 'certificates', icon: <Award className="w-5 h-5 stroke-[1.8]" />, label: 'Certificates' },
-    { id: 'settings', icon: <Settings className="w-5 h-5 stroke-[1.8]" />, label: 'Settings' },
+    { id: 'home', icon: <Home className="w-5 h-5 stroke-[1.8]" />, label: t.parentFlow.tabHome },
+    { id: 'challenges', icon: <ListChecks className="w-5 h-5 stroke-[1.8]" />, label: t.parentFlow.tabChallenges },
+    { id: 'certificates', icon: <Award className="w-5 h-5 stroke-[1.8]" />, label: t.parentFlow.tabCertificates },
+    { id: 'settings', icon: <Settings className="w-5 h-5 stroke-[1.8]" />, label: t.parentFlow.tabSettings },
   ];
   return (
     <nav className="flex items-center justify-around px-2 py-3 bg-white border-t border-slate-100 safe-area-pb">
@@ -1372,7 +1376,15 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
   onUpgrade,
   onCancelSubscription,
   isCancelling,
-}) => (
+}) => {
+  const { language, setLanguage, t } = useLanguage();
+  const langOptions: { id: SupportedLanguage; label: string }[] = [
+    { id: 'en', label: t.aboutYourself.langEnglish },
+    { id: 'pcm', label: t.aboutYourself.langPidgin },
+    { id: 'yo', label: t.aboutYourself.langYoruba },
+  ];
+
+  return (
   <div className="flex flex-col flex-1 overflow-y-auto pb-4">
     <div className="px-5 pt-2 pb-4">
       <h2 className="text-xl font-extrabold text-slate-900">Settings &amp; Account</h2>
@@ -1567,6 +1579,38 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
       </button>
     )}
 
+    {/* Language Selector Card */}
+    <div className="mx-5 mb-5 bg-white rounded-3xl border border-slate-100 p-5 shadow-sm">
+      <div className="flex items-center gap-2 mb-3">
+        <Globe className="w-4 h-4 text-[#B83806]" />
+        <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+          {t.common.language}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {langOptions.map((opt) => {
+          const isSelected = language === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => {
+                setLanguage(opt.id);
+                ParentProfileService.updateLanguage(opt.id);
+              }}
+              className={`py-2.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                isSelected
+                  ? 'bg-[#B83806] text-white shadow-xs'
+                  : 'bg-[#FFF8F6] border border-[#FBCBB7] text-slate-700 hover:bg-[#FFF1ED]'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+
     {/* Account actions */}
     <div className="mx-5 mb-4">
       <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">SECURITY &amp; ACCESS</p>
@@ -1610,7 +1654,8 @@ const SettingsTab: React.FC<SettingsTabProps> = ({
       </button>
     </div>
   </div>
-);
+  );
+};
 
 // ── MAIN DASHBOARD PAGE ───────────────────────────────────────────────────────
 export const ParentDashboardPage: React.FC = () => {

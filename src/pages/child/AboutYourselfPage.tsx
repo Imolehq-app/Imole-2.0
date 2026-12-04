@@ -11,7 +11,7 @@ import { ChildApiClient } from '../../services/api/childApiClient';
 export const AboutYourselfPage: React.FC = () => {
   const navigate = useNavigate();
   const { profile, createProfile, updateProfile } = useProfile();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
 
   // Initial state derived from existing profile if available
   const [firstName, setFirstName] = useState(
@@ -47,9 +47,9 @@ export const AboutYourselfPage: React.FC = () => {
 
   // Preferred language choices in exact order from design: Pidgin, English, Yoruba
   const languageOptions: { id: SupportedLanguage; label: string }[] = [
-    { id: 'pcm', label: 'Pidgin' },
-    { id: 'en', label: 'English' },
-    { id: 'yo', label: 'Yoruba' },
+    { id: 'pcm', label: t.aboutYourself.langPidgin },
+    { id: 'en', label: t.aboutYourself.langEnglish },
+    { id: 'yo', label: t.aboutYourself.langYoruba },
   ];
 
   // Handle first name change with gentle auto-suggestion for username if untouched
@@ -72,7 +72,7 @@ export const AboutYourselfPage: React.FC = () => {
     const cleanLast = lastName.trim();
 
     if (!cleanFirst) {
-      setError('Please enter your first name!');
+      setError(t.aboutYourself.firstNameRequired);
       return;
     }
 
@@ -128,7 +128,7 @@ export const AboutYourselfPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-screen bg-[#FFFDFB] flex flex-col justify-start items-center py-6 px-5 sm:px-8 md:py-12 select-none font-sans animate-in fade-in duration-300">
+    <div className="flex-1 min-h-full bg-[#FFFDFB] flex flex-col justify-start items-center py-6 px-5 sm:px-8 md:py-12 select-none font-sans animate-in fade-in duration-300">
       <div className="w-full max-w-[440px] md:max-w-[480px] flex flex-col text-left">
 
         {/* ── Top Navigation Bar (Back Arrow) ── */}
@@ -145,17 +145,17 @@ export const AboutYourselfPage: React.FC = () => {
           {/* Desktop Friendly Badge Indicator */}
           <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/60 text-amber-900 text-xs font-bold">
             <Sparkles className="w-3.5 h-3.5 text-[#A73605]" />
-            <span>Profile Setup</span>
+            <span>{t.aboutYourself.profileSetup}</span>
           </div>
         </div>
 
         {/* ── Heading matching uploaded design ── */}
         <div className="mb-6 sm:mb-8">
           <h1 className="text-[28px] sm:text-3xl md:text-[34px] font-black text-[#1C1917] tracking-tight leading-tight">
-            Tell us about yourself
+            {t.aboutYourself.title}
           </h1>
           <p className="text-sm sm:text-base font-normal text-[#8A8379] mt-1.5 leading-snug">
-            we will personalise your daily challenges
+            {t.aboutYourself.subtitle}
           </p>
         </div>
 
@@ -167,13 +167,13 @@ export const AboutYourselfPage: React.FC = () => {
             {/* First name */}
             <div>
               <label className="block text-sm font-bold text-[#1C1917] mb-2">
-                First name
+                {t.aboutYourself.firstName}
               </label>
               <input
                 type="text"
                 value={firstName}
                 onChange={(e) => handleFirstNameChange(e.target.value)}
-                placeholder="Placeholder name"
+                placeholder={t.aboutYourself.placeholderName}
                 className="w-full h-12 sm:h-13 px-4 rounded-xl sm:rounded-2xl bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] font-medium text-sm sm:text-base placeholder:text-[#A3997A] focus:outline-none focus:border-[#A73605] focus:ring-2 focus:ring-[#A73605]/20 focus:bg-[#FFF9E4] transition-all"
                 autoComplete="given-name"
               />
@@ -182,7 +182,7 @@ export const AboutYourselfPage: React.FC = () => {
             {/* Last name */}
             <div>
               <label className="block text-sm font-bold text-[#1C1917] mb-2">
-                Last name
+                {t.aboutYourself.lastName}
               </label>
               <input
                 type="text"
@@ -191,7 +191,7 @@ export const AboutYourselfPage: React.FC = () => {
                   setLastName(e.target.value);
                   setError('');
                 }}
-                placeholder="Placeholder name"
+                placeholder={t.aboutYourself.placeholderName}
                 className="w-full h-12 sm:h-13 px-4 rounded-xl sm:rounded-2xl bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] font-medium text-sm sm:text-base placeholder:text-[#A3997A] focus:outline-none focus:border-[#A73605] focus:ring-2 focus:ring-[#A73605]/20 focus:bg-[#FFF9E4] transition-all"
                 autoComplete="family-name"
               />
@@ -201,7 +201,7 @@ export const AboutYourselfPage: React.FC = () => {
           {/* Row 2: Username (full width) */}
           <div>
             <label className="block text-sm font-bold text-[#1C1917] mb-2">
-              Username
+              {t.aboutYourself.username}
             </label>
             <input
               type="text"
@@ -211,7 +211,7 @@ export const AboutYourselfPage: React.FC = () => {
                 setHasCustomUsername(true);
                 setError('');
               }}
-              placeholder="Placeholder name"
+              placeholder={t.aboutYourself.placeholderName}
               className="w-full h-12 sm:h-13 px-4 rounded-xl sm:rounded-2xl bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] font-medium text-sm sm:text-base placeholder:text-[#A3997A] focus:outline-none focus:border-[#A73605] focus:ring-2 focus:ring-[#A73605]/20 focus:bg-[#FFF9E4] transition-all"
               autoComplete="username"
             />
@@ -220,7 +220,7 @@ export const AboutYourselfPage: React.FC = () => {
           {/* Row 3: Your Age group */}
           <div>
             <label className="block text-sm font-bold text-[#1C1917] mb-2">
-              Your Age group
+              {t.aboutYourself.ageGroup}
             </label>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {ageGroupOptions.map((opt) => {
@@ -245,7 +245,7 @@ export const AboutYourselfPage: React.FC = () => {
           {/* Row 4: Preferred language */}
           <div>
             <label className="block text-sm font-bold text-[#1C1917] mb-2">
-              Preferred language
+              {t.aboutYourself.preferredLanguage}
             </label>
             <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
               {languageOptions.map((opt) => {
@@ -254,7 +254,10 @@ export const AboutYourselfPage: React.FC = () => {
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setSelectedLanguage(opt.id)}
+                    onClick={() => {
+                      setSelectedLanguage(opt.id);
+                      setLanguage(opt.id);
+                    }}
                     className={`h-12 sm:h-13 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-semibold flex items-center justify-center transition-all cursor-pointer select-none ${isSelected
                         ? 'bg-[#FEF6D8] border-2 border-[#A73605] text-[#1C1917] font-bold shadow-xs scale-[1.01]'
                         : 'bg-[#FEF6D8] border border-[#F4DD9A] text-[#1C1917] hover:border-amber-400 active:scale-95'
@@ -284,10 +287,10 @@ export const AboutYourselfPage: React.FC = () => {
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-5 h-5 animate-spin" />
-                  <span>Personalising your journey...</span>
+                  <span>{t.aboutYourself.personalising}</span>
                 </>
               ) : (
-                <span>Let&apos;s Go! 🚀</span>
+                <span>{t.aboutYourself.letsGo}</span>
               )}
             </button>
           </div>

@@ -1,9 +1,11 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { Home, Puzzle, TrendingUp, BarChart3, Users } from 'lucide-react';
+import { useLanguage } from '../../hooks/useLanguage';
 
 export const BottomNav: React.FC = () => {
   const location = useLocation();
+  const { t } = useLanguage();
 
   const isAboutYourself =
     location.pathname.includes('aboutyourself') ||
@@ -32,15 +34,15 @@ export const BottomNav: React.FC = () => {
   const isParentActive = location.pathname.startsWith('/parent');
 
   const navItems = [
-    { to: '/child/dashboard', icon: Home, label: 'Home', isActive: isHomeActive },
-    { to: '/child/challenge', icon: Puzzle, label: 'Challenges', isActive: isChallengeActive },
-    { to: '/child/progress', icon: TrendingUp, label: 'Progress', isActive: isProgressActive },
-    { to: '/child/leaderboard', icon: BarChart3, label: 'Leaderboard', isActive: isLeaderboardActive },
-    { to: '/parent', icon: Users, label: 'Parent', isActive: isParentActive },
+    { to: '/child/dashboard', icon: Home, label: t.nav.home, isActive: isHomeActive },
+    { to: '/child/challenge', icon: Puzzle, label: t.nav.challenges, isActive: isChallengeActive },
+    { to: '/child/progress', icon: TrendingUp, label: t.nav.progress, isActive: isProgressActive },
+    { to: '/child/leaderboard', icon: BarChart3, label: t.nav.leaderboard, isActive: isLeaderboardActive },
+    { to: '/parent', icon: Users, label: t.nav.parent, isActive: isParentActive },
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] sm:hidden px-2 py-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+    <nav className="w-full z-40 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] md:hidden px-2 py-2 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
       <div className="flex items-center justify-around max-w-md mx-auto">
         {navItems.map((item) => {
           const Icon = item.icon;

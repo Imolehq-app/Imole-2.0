@@ -42,7 +42,7 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
   totalChallenges = 30,
 }) => {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
 
   const DRAFT_KEY = `imole_challenge_draft_${challenge.id}`;
 
@@ -103,8 +103,24 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
 
   /* ── Skill pill metadata ── */
   const skillId = challenge.skillId;
-  const skill = SKILL_META[skillId] ?? { label: skillId, emoji: '📌' };
-  const diffLabel = DIFFICULTY_LABEL[challenge.difficulty] ?? challenge.difficulty;
+  const localizedSkillMap: Record<string, { label: string; emoji: string }> = {
+    'mental-math-logic': { label: t.skills.mentalMathShort, emoji: '🧠' },
+    'mental-math': { label: t.skills.mentalMathShort, emoji: '🧠' },
+    'persuasive-speaking': { label: t.skills.persuasiveSpeaking, emoji: '🎤' },
+    'financial-literacy': { label: t.skills.financialLiteracy, emoji: '💰' },
+    'creative-problem-solving': { label: t.skills.creativeProblemSolving, emoji: '💡' },
+    'emotional-intelligence': { label: t.skills.emotionalIntelligence, emoji: '❤️' },
+  };
+  const localizedDifficultyMap: Record<string, string> = {
+    primary: t.challengesPage.difficultyEasy,
+    jss: t.challengesPage.difficultyMedium,
+    sss: t.challengesPage.difficultyHard,
+    easy: t.challengesPage.difficultyEasy,
+    medium: t.challengesPage.difficultyMedium,
+    hard: t.challengesPage.difficultyHard,
+  };
+  const skill = localizedSkillMap[skillId] ?? SKILL_META[skillId] ?? { label: skillId, emoji: '📌' };
+  const diffLabel = localizedDifficultyMap[challenge.difficulty] ?? DIFFICULTY_LABEL[challenge.difficulty] ?? challenge.difficulty;
 
   /* ── Validation ── */
   const isFormValid =
@@ -133,14 +149,14 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
      RENDER
   ───────────────────────────────────────── */
   return (
-    <div className="flex flex-col min-h-screen bg-[#FFF8F6]">
+    <div className="flex flex-col h-full min-h-0 bg-[#FFF8F6]">
 
       {/* ── Top bar ── */}
-      <header className="flex items-center gap-3 px-4 pt-5 pb-3">
+      <header className="shrink-0 flex items-center gap-3 px-4 pt-5 pb-3">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          aria-label="Go back"
+          aria-label={t.challengePlay.goBack}
           className="flex items-center justify-center w-9 h-9 rounded-full bg-white border border-[#F0E6E0] shadow-sm flex-shrink-0 active:scale-95 transition-transform"
         >
           <ArrowLeft className="w-4 h-4 text-[#1F1612]" />
@@ -156,7 +172,7 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
       </header>
 
       {/* ── Scrollable content ── */}
-      <main className="flex-1 overflow-y-auto px-4 pb-32">
+      <main className="flex-1 min-h-0 overflow-y-auto px-4 pb-8">
 
         {/* Scenario card */}
         <div className="bg-white rounded-3xl border border-[#F0E6E0] shadow-sm p-5 mb-5">
@@ -232,13 +248,13 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
         {challenge.type === 'text' && (
           <div className="bg-white rounded-3xl border border-[#F0E6E0] shadow-sm p-5">
             <label className="block text-xs font-semibold text-[#9E9189] uppercase tracking-wide mb-3">
-              Your Answer
+              {t.challengePlay.yourAnswer}
             </label>
             <textarea
               value={textResponse}
               onChange={(e) => handleTextChange(e.target.value)}
               rows={5}
-              placeholder="Write your thoughtful answer here…"
+              placeholder={t.challengePlay.writePlaceholder}
               className={[
                 'w-full px-4 py-3.5 rounded-2xl border-2 text-sm text-[#1F1612] resize-none outline-none transition-colors',
                 'placeholder:text-[#C9B5AD] leading-relaxed',
@@ -248,19 +264,19 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
               ].join(' ')}
             />
             <div className="flex justify-between items-center mt-2 text-xs text-[#9E9189]">
-              <span>Minimum 5 characters</span>
+              <span>{t.challengePlay.minChars}</span>
               <span
                 className={textResponse.length >= 5 ? 'text-[#B83806] font-semibold' : ''}
               >
-                {textResponse.length} chars
+                {textResponse.length} {t.challengePlay.chars}
               </span>
             </div>
           </div>
         )}
       </main>
 
-      {/* ── Fixed bottom action bar ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-20 bg-[#FFF8F6] border-t border-[#F0E6E0]">
+      {/* ── Docked bottom action bar ── */}
+      <div className="shrink-0 z-20 bg-[#FFF8F6] border-t border-[#F0E6E0] pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-lg mx-auto px-4 pt-3 pb-5">
           {/* Buttons row */}
           <div className="flex items-center gap-3 mb-2">
@@ -270,7 +286,7 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
               onClick={onSkip ?? (() => navigate(-1))}
               className="flex-shrink-0 px-6 py-3.5 rounded-full bg-[#F5EBE8] text-[#6B5E57] text-sm font-semibold border border-[#EDD9D1] active:scale-95 transition-transform"
             >
-              Skip
+              {t.challengePlay.skip}
             </button>
 
             {/* Submit Answer */}
@@ -285,14 +301,14 @@ export const ChallengeResponseForm: React.FC<ChallengeResponseFormProps> = ({
                   : 'bg-[#E5D5D0] text-[#A88B82] cursor-not-allowed',
               ].join(' ')}
             >
-              {isSubmitting ? 'Submitting…' : 'Submit Answer'}
+              {isSubmitting ? t.challengePlay.submitting : t.challengePlay.submitAnswer}
             </button>
           </div>
 
           {/* Challenge counter label */}
           <p className="text-center text-xs text-[#9E9189] font-medium">
-            Challenge {challengeIndex + 1} of {totalChallenges}
-            {challenge.dayNumber ? ` · Day ${challenge.dayNumber}` : ''}
+            {t.challengePlay.challengePrefix} {challengeIndex + 1} {t.challengePlay.of} {totalChallenges}
+            {challenge.dayNumber ? ` · ${t.challengePlay.dayPrefix} ${challenge.dayNumber}` : ''}
           </p>
         </div>
       </div>

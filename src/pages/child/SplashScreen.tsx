@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ImoleLogo } from '../../components/common/ImoleLogo';
 import { useApp } from '../../hooks/useApp';
+import { useLanguage } from '../../hooks/useLanguage';
 
 interface SplashScreenProps {
   durationMs?: number;
@@ -16,6 +17,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 }) => {
   const navigate = useNavigate();
   const { isOnboarded } = useApp();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -45,7 +47,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       className="fixed inset-0 z-50 bg-white flex flex-col justify-between items-center px-4 py-12 select-none cursor-pointer transition-opacity duration-500 animate-in fade-in"
       role="button"
       tabIndex={0}
-      aria-label="IMOLE Splash Screen. Tap to continue."
+      aria-label={t.splash.ariaLabel}
     >
       {/* Top Spacer */}
       <div className="w-full h-8" />
@@ -59,12 +61,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
         {/* Brand Name in exact burnt orange from uploaded design */}
         <h1 className="text-3xl sm:text-4xl font-extrabold tracking-wider text-[#a73605] mb-2.5 uppercase font-sans">
-          IMOLE
+          {t.common.appName}
         </h1>
 
         {/* Tagline */}
         <p className="text-sm sm:text-base font-medium text-slate-800 tracking-tight">
-          Be the Light Among Your Peers
+          {t.splash.tagline}
         </p>
       </div>
 

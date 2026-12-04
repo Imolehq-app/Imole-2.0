@@ -17,7 +17,7 @@ import { LinkChildModal } from '../parent/LinkChildModal';
 
 export const ParentNavbar: React.FC = () => {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const {
     parent,
     children,
@@ -61,10 +61,10 @@ export const ParentNavbar: React.FC = () => {
   };
 
   const links = [
-    { to: '/parent', label: 'Progress Overview', icon: <ShieldCheck className="w-4 h-4" /> },
-    { to: '/parent/skills', label: 'Skill Breakdown', icon: <BookOpen className="w-4 h-4" /> },
-    { to: '/parent/share', label: 'Share Progress', icon: <Share2 className="w-4 h-4" /> },
-    { to: '/parent/certificates', label: 'Certificates', icon: <Award className="w-4 h-4" /> },
+    { to: '/parent', label: t.nav.progressOverview, icon: <ShieldCheck className="w-4 h-4" /> },
+    { to: '/parent/skills', label: t.nav.skillBreakdown, icon: <BookOpen className="w-4 h-4" /> },
+    { to: '/parent/share', label: t.nav.shareProgress, icon: <Share2 className="w-4 h-4" /> },
+    { to: '/parent/certificates', label: t.nav.certificates, icon: <Award className="w-4 h-4" /> },
   ];
 
   const langLabelMap: Record<string, string> = {
@@ -96,7 +96,7 @@ export const ParentNavbar: React.FC = () => {
                   IMOLE
                 </span>
                 <span className="text-[10px] font-bold text-[#a73605] uppercase tracking-wider">
-                  Parent Hub
+                  {t.nav.parentHub}
                 </span>
               </div>
             </Link>
@@ -111,7 +111,7 @@ export const ParentNavbar: React.FC = () => {
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                 <span className="max-w-[110px] truncate">
-                  {selectedChild ? selectedChild.name : 'No Child Linked'}
+                  {selectedChild ? selectedChild.name : t.nav.noChildLinked}
                 </span>
                 <ChevronDown className="w-3.5 h-3.5 opacity-70" />
               </button>
@@ -120,13 +120,13 @@ export const ParentNavbar: React.FC = () => {
               {isChildDropdownOpen && (
                 <div className="absolute left-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-50 text-left animate-in fade-in zoom-in-95 duration-150">
                   <div className="px-3 py-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider border-b border-slate-100">
-                    Linked Children ({children.length})
+                    {t.nav.linkedChildren} ({children.length})
                   </div>
 
                   <div className="max-h-48 overflow-y-auto py-1">
                     {children.length === 0 ? (
                       <div className="px-3 py-3 text-center text-xs text-slate-500">
-                        No children linked yet
+                        {t.nav.noChildrenYet}
                       </div>
                     ) : (
                       children.map((c) => (
@@ -146,7 +146,7 @@ export const ParentNavbar: React.FC = () => {
                           <div className="truncate">
                             <p className="truncate">{c.name}</p>
                             <p className="text-[10px] text-slate-400">
-                              @{c.anonymousUsername} · {c.age} yrs
+                              @{c.anonymousUsername} · {c.age} {t.nav.yrs}
                             </p>
                           </div>
                           {selectedChild?._id === c._id && (
@@ -167,7 +167,7 @@ export const ParentNavbar: React.FC = () => {
                       className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#a73605] hover:bg-[#fff7ed] transition-colors cursor-pointer"
                     >
                       <Plus className="w-4 h-4" />
-                      <span>Link Another Child</span>
+                      <span>{t.nav.linkAnotherChild}</span>
                     </button>
                   </div>
                 </div>
@@ -241,7 +241,7 @@ export const ParentNavbar: React.FC = () => {
                     className="w-full flex items-center gap-2 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors text-left cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5 text-[#a73605]" />
-                    <span>Link Child Device</span>
+                    <span>{t.nav.linkChildDevice}</span>
                   </button>
 
                   <button
@@ -253,7 +253,7 @@ export const ParentNavbar: React.FC = () => {
                     className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50 transition-colors text-left cursor-pointer"
                   >
                     <LogOut className="w-3.5 h-3.5" />
-                    <span>Log Out</span>
+                    <span>{t.nav.logOut}</span>
                   </button>
                 </div>
               )}

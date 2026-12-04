@@ -13,10 +13,16 @@ import {
   ShieldCheck,
   Shield,
   FileSpreadsheet,
+  X,
 } from 'lucide-react';
 import { useAdmin } from '../../hooks/useAdmin';
 
-export const AdminSidebar: React.FC = () => {
+interface AdminSidebarProps {
+  isMobile?: boolean;
+  onClose?: () => void;
+}
+
+export const AdminSidebar: React.FC<AdminSidebarProps> = ({ isMobile, onClose }) => {
   const { isSuperAdmin } = useAdmin();
 
   const coreNavItems = [
@@ -67,10 +73,26 @@ export const AdminSidebar: React.FC = () => {
   ];
 
   return (
-    <aside className="w-64 shrink-0 bg-[#FFF8F6] border-r border-[#F4EBE3] h-full flex flex-col justify-between p-6 select-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <aside className="w-64 shrink-0 bg-[#FFF8F6] border-r border-[#F4EBE3] h-full flex flex-col justify-between p-6 select-none overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden relative">
+      {/* Mobile close button */}
+      {isMobile && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="absolute top-4 right-4 p-1.5 rounded-xl bg-white border border-slate-200 text-slate-500 hover:text-slate-800"
+          aria-label="Close menu"
+        >
+          <X className="w-4 h-4" />
+        </button>
+      )}
+
       <div className="flex flex-col shrink-0">
         {/* IMOLE Glowing Sun Logo */}
-        <Link to="/admin" className="flex flex-col items-center text-center group cursor-pointer mb-6">
+        <Link
+          to="/admin"
+          onClick={() => isMobile && onClose?.()}
+          className="flex flex-col items-center text-center group cursor-pointer mb-6"
+        >
           <div className="relative w-14 h-14 rounded-full bg-gradient-to-tr from-[#EA580C] via-[#F59E0B] to-[#F97316] p-0.5 shadow-md shadow-orange-500/15 flex items-center justify-center transition-transform group-hover:scale-105">
             <div className="w-full h-full rounded-full bg-gradient-to-br from-[#FB923C] via-[#EA580C] to-[#C2410C] flex items-center justify-center relative overflow-hidden">
               <svg viewBox="0 0 48 48" className="w-8 h-8 text-white fill-current" xmlns="http://www.w3.org/2000/svg">
@@ -119,6 +141,7 @@ export const AdminSidebar: React.FC = () => {
               key={item.to}
               to={item.to}
               end={item.end}
+              onClick={() => isMobile && onClose?.()}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   isActive
@@ -142,6 +165,7 @@ export const AdminSidebar: React.FC = () => {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  onClick={() => isMobile && onClose?.()}
                   className={({ isActive }) =>
                     `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                       isActive
@@ -161,6 +185,7 @@ export const AdminSidebar: React.FC = () => {
           <div className="pt-2">
             <NavLink
               to="/admin/settings"
+              onClick={() => isMobile && onClose?.()}
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
                   isActive

@@ -1,10 +1,12 @@
 import React from 'react';
 import { useProgress } from '../../hooks/useProgress';
 import { useApp } from '../../hooks/useApp';
+import { useLanguage } from '../../hooks/useLanguage';
 
 export const ProgressDashboardPage: React.FC = () => {
   const { totalPoints, totalCompleted, skills } = useProgress();
   const { streak } = useApp();
+  const { t } = useLanguage();
 
   // Metrics values
   const displayCompleted = totalCompleted;
@@ -25,54 +27,55 @@ export const ProgressDashboardPage: React.FC = () => {
   // Skills breakdown
   const skillsBreakdown = [
     {
-      name: 'Maths',
+      name: t.skills.maths,
       percentage: calcPct(mathPoints),
       barColor: 'bg-[#f59e0b]',
     },
     {
-      name: 'Speaking',
+      name: t.skills.speaking,
       percentage: calcPct(speakingPoints),
       barColor: 'bg-[#ea580c]',
     },
     {
-      name: 'Finance',
+      name: t.skills.finance,
       percentage: calcPct(financePoints),
       barColor: 'bg-[#ea580c]',
     },
     {
-      name: 'Creativity',
+      name: t.skills.creativity,
       percentage: calcPct(creativityPoints),
       barColor: 'bg-[#0d9488]',
     },
     {
-      name: 'Emotional IQ',
+      name: t.skills.emotionalIq,
       percentage: calcPct(eqPoints),
       barColor: 'bg-[#0d9488]',
     },
   ];
 
   // Weekly activity columns (Monday to Sunday)
+  const dayLabels = t.progressPage.weeklyDays;
   const weeklyDays = [
-    { day: 'M', height: '30%', isPeak: false },
-    { day: 'T', height: '55%', isPeak: false },
-    { day: 'W', height: '75%', isPeak: false },
-    { day: 'T', height: '45%', isPeak: false },
-    { day: 'F', height: '90%', isPeak: true },
-    { day: 'S', height: '8%', isPeak: false },
-    { day: 'S', height: '8%', isPeak: false },
+    { day: dayLabels[0], height: '30%', isPeak: false },
+    { day: dayLabels[1], height: '55%', isPeak: false },
+    { day: dayLabels[2], height: '75%', isPeak: false },
+    { day: dayLabels[3], height: '45%', isPeak: false },
+    { day: dayLabels[4], height: '90%', isPeak: true },
+    { day: dayLabels[5], height: '8%', isPeak: false },
+    { day: dayLabels[6], height: '8%', isPeak: false },
   ];
 
   return (
-    <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-4 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
+    <div className="min-h-full bg-[#faf8f5]/50 md:bg-white flex flex-col pt-4 px-4 sm:px-8 pb-10 sm:pb-12 animate-in fade-in duration-300">
       <div className="max-w-xl w-full mx-auto flex flex-col gap-4 text-left">
 
         {/* ── Header ── */}
         <div className="pt-1">
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-            My Progress
+            {t.progressPage.title}
           </h1>
           <p className="text-xs sm:text-sm font-medium text-slate-400 mt-0.5">
-            See all your progress percentages
+            {t.progressPage.subtitle}
           </p>
         </div>
 
@@ -84,7 +87,7 @@ export const ProgressDashboardPage: React.FC = () => {
               {displayCompleted}
             </span>
             <span className="text-xs font-semibold text-slate-500 mt-1">
-              Challenges done
+              {t.progressPage.challengesDone}
             </span>
           </div>
 
@@ -94,7 +97,7 @@ export const ProgressDashboardPage: React.FC = () => {
               {displayStreak}
             </span>
             <span className="text-xs font-semibold text-slate-500 mt-1">
-              Streak
+              {t.progressPage.streak}
             </span>
           </div>
 
@@ -104,7 +107,7 @@ export const ProgressDashboardPage: React.FC = () => {
               {displayPoints}
             </span>
             <span className="text-xs font-semibold text-slate-500 mt-1">
-              Total points
+              {t.progressPage.totalPoints}
             </span>
           </div>
 
@@ -114,7 +117,7 @@ export const ProgressDashboardPage: React.FC = () => {
               {displayAvgScore}
             </span>
             <span className="text-xs font-semibold text-slate-500 mt-1">
-              Avg score
+              {t.progressPage.avgScore}
             </span>
           </div>
         </div>
@@ -122,7 +125,7 @@ export const ProgressDashboardPage: React.FC = () => {
         {/* ── SKILLS BREAKDOWN ── */}
         <div className="mt-4">
           <h2 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-            SKILLS BREAKDOWN
+            {t.progressPage.skillsBreakdown}
           </h2>
 
           <div className="flex flex-col gap-3.5">
@@ -151,7 +154,7 @@ export const ProgressDashboardPage: React.FC = () => {
         {/* ── Weekly Activity Card ── */}
         <div className="w-full bg-white rounded-3xl border border-slate-100 shadow-[0_2px_12px_rgba(0,0,0,0.03)] p-5 sm:p-6 mt-3 flex flex-col gap-4">
           <h2 className="text-base sm:text-lg font-black text-slate-900 tracking-tight">
-            Weekly Activity
+            {t.progressPage.weeklyActivity}
           </h2>
 
           {/* Weekly Bar Chart */}
@@ -184,7 +187,7 @@ export const ProgressDashboardPage: React.FC = () => {
 
           {/* Weekly Study Hours Box */}
           <div className="w-full bg-slate-50/90 border border-slate-100 rounded-2xl p-3 text-center text-xs sm:text-sm text-slate-600">
-            You spent <strong className="font-extrabold text-slate-900">4.5 hours</strong> learning this week.
+            {t.progressPage.weeklyStudyPrefix} <strong className="font-extrabold text-slate-900">{t.progressPage.weeklyStudyHours}</strong> {t.progressPage.weeklyStudySuffix}
           </div>
         </div>
 

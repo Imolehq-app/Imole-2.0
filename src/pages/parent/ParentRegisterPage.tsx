@@ -53,7 +53,7 @@ const RFC_EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 export const ParentRegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { language, setLanguage } = useLanguage();
+  const { language, setLanguage, t } = useLanguage();
   const { profile: childProfile } = useProfile();
   const { register } = useParent();
 
@@ -230,7 +230,7 @@ export const ParentRegisterPage: React.FC = () => {
 
           <div className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#FFF1ED] border border-[#FBCBB7] text-[#B83806] text-xs font-bold">
             <span className="w-2 h-2 rounded-full bg-[#B83806]" />
-            <span>Step 1 of 2</span>
+            <span>{t.parentFlow.step1Of2}</span>
           </div>
 
           <div className="w-10" />
@@ -243,11 +243,11 @@ export const ParentRegisterPage: React.FC = () => {
           </div>
 
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">
-            Parent Account Setup
+            {t.parentFlow.accountSetup}
           </h1>
 
           <p className="text-sm text-slate-500 font-medium leading-relaxed">
-            Welcome to <span className="font-bold text-[#B83806]">IMÖLE</span> Parent Hub!
+            {t.parentFlow.welcomeHub}
           </p>
         </div>
 
@@ -258,7 +258,7 @@ export const ParentRegisterPage: React.FC = () => {
             {/* Name */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Parent / Guardian Name *
+                {t.parentFlow.parentNameLabel}
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <User className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -277,7 +277,7 @@ export const ParentRegisterPage: React.FC = () => {
             {/* Email */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Email Address *
+                {t.parentFlow.emailAddress} *
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Mail className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -297,9 +297,9 @@ export const ParentRegisterPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-                  Phone Number (Optional)
+                  {t.parentFlow.phoneLabel}
                 </label>
-                <span className="text-[10px] text-slate-400 font-semibold">Nigerian Mobile</span>
+                <span className="text-[10px] text-slate-400 font-semibold">{t.parentFlow.nigerianMobile}</span>
               </div>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Phone className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -320,7 +320,7 @@ export const ParentRegisterPage: React.FC = () => {
             {/* Password */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Create Parent Password *
+                {t.parentFlow.createPasswordLabel}
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Lock className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -420,19 +420,19 @@ export const ParentRegisterPage: React.FC = () => {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Creating Account...</span>
+                <span>{t.parentFlow.creatingAccount}</span>
               </>
             ) : (
-              <span>Register</span>
+              <span>{t.parentFlow.createAccount}</span>
             )}
           </button>
 
           {/* Link to Login */}
           <div className="text-center pt-1 pb-1">
             <p className="text-sm text-slate-600">
-              Already have an account?{' '}
+              {t.parentFlow.alreadyHaveAccount}{' '}
               <Link to="/parent/login" className="font-bold text-[#B83806] hover:underline">
-                Log in
+                {t.parentFlow.logIn}
               </Link>
             </p>
           </div>

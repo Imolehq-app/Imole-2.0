@@ -4,11 +4,12 @@ import { ArrowLeft, ChevronRight, CheckCircle2, Lock, Star, RefreshCw, Sparkles 
 import { useDailyChallenge } from '../../hooks/useDailyChallenge';
 import { useApp } from '../../hooks/useApp';
 import { useLanguage } from '../../hooks/useLanguage';
+import { ChallengeService } from '../../services/challengeService';
 
 
 export const DailyChallengePage: React.FC = () => {
   const navigate = useNavigate();
-  const { language } = useLanguage();
+  const { language, t } = useLanguage();
   const { progress } = useApp();
   const {
     challenge: dailyChallenge,
@@ -23,20 +24,43 @@ export const DailyChallengePage: React.FC = () => {
 
   // Skill filter list
   const filterTabs = [
-    { id: 'all', label: 'All Skills', icon: '' },
-    { id: 'mental-math-logic', label: 'Mental Math & Logic', emoji: '🧮', bg: 'bg-[#fee2e2]/80 text-[#991b1b] border-rose-200' },
-    { id: 'persuasive-speaking', label: 'Persuasive Speaking', emoji: '🗣️', bg: 'bg-[#f3e8ff]/80 text-[#6b21a8] border-purple-200' },
-    { id: 'financial-literacy', label: 'Financial Literacy', emoji: '💰', bg: 'bg-[#fef3c7]/80 text-[#92400e] border-amber-200' },
-    { id: 'creative-problem-solving', label: 'Creative Problem Solving', emoji: '💡', bg: 'bg-[#ffedd5]/80 text-[#9a3412] border-orange-200' },
-    { id: 'emotional-intelligence', label: 'Emotional Intelligence', emoji: '❤️', bg: 'bg-[#fce7f3]/80 text-[#9d174d] border-pink-200' },
+    { id: 'all', label: t.skills.allSkills, icon: '' },
+    { id: 'mental-math-logic', label: t.skills.mentalMath, emoji: '🧮', bg: 'bg-[#fee2e2]/80 text-[#991b1b] border-rose-200' },
+    { id: 'persuasive-speaking', label: t.skills.persuasiveSpeaking, emoji: '🗣️', bg: 'bg-[#f3e8ff]/80 text-[#6b21a8] border-purple-200' },
+    { id: 'financial-literacy', label: t.skills.financialLiteracy, emoji: '💰', bg: 'bg-[#fef3c7]/80 text-[#92400e] border-amber-200' },
+    { id: 'creative-problem-solving', label: t.skills.creativeProblemSolving, emoji: '💡', bg: 'bg-[#ffedd5]/80 text-[#9a3412] border-orange-200' },
+    { id: 'emotional-intelligence', label: t.skills.emotionalIntelligence, emoji: '❤️', bg: 'bg-[#fce7f3]/80 text-[#9d174d] border-pink-200' },
   ];
 
-  // Core challenge cards matching mockup
+  const getLocalizedFeatured = (
+    id: string,
+    fallbackTitle: Record<'en' | 'yo' | 'pcm', string>,
+    fallbackDesc: Record<'en' | 'yo' | 'pcm', string>
+  ) => {
+    const curated = ChallengeService.getChallengeById(id);
+    return {
+      title: curated?.title?.[language] || curated?.title?.en || fallbackTitle[language] || fallbackTitle.en,
+      description: curated?.scenario?.[language] || curated?.scenario?.en || fallbackDesc[language] || fallbackDesc.en,
+    };
+  };
+
+  // Core challenge cards matching mockup (localized)
   const featuredChallenges = [
     {
       id: 'fl-13',
-      title: 'Needs vs Wants in the Supermarket',
-      description: 'Choose school essentials first and save the balance from your budget.',
+      ...getLocalizedFeatured(
+        'fl-13',
+        {
+          en: 'Needs vs Wants in the Supermarket',
+          yo: 'Àwọn Ohun Tí O Nílò sí Ohun Tí O Fẹ́ ní Ọjà',
+          pcm: 'Wetin You Need vs Wetin You Want for Supermarket',
+        },
+        {
+          en: 'Choose school essentials first and save the balance from your budget.',
+          yo: 'Yan àwọn ohun èlò ilé-ìwé pàtàkì lákọ̀ọ́kọ́ kí o sì fi owó tó kù pamọ́.',
+          pcm: 'Pick school things first and save the remaining money from your budget.',
+        }
+      ),
       emoji: '💰',
       emojiBg: 'bg-[#fef3c7]',
       skillId: 'financial-literacy',
@@ -46,8 +70,19 @@ export const DailyChallengePage: React.FC = () => {
     },
     {
       id: 'mml-01',
-      title: 'The Market Woman’s Change',
-      description: 'Work out the right change after buying exercise books at Mama Ngozi’s stall.',
+      ...getLocalizedFeatured(
+        'mml-01',
+        {
+          en: 'The Market Woman’s Change',
+          yo: 'Àṣírí Ṣẹ́ńjì Ìyá Oníṣòwò',
+          pcm: 'Mama Ngozi Balance Calculation',
+        },
+        {
+          en: 'Work out the right change after buying exercise books at Mama Ngozi’s stall.',
+          yo: 'Ṣírò ṣẹ́ńjì tó tọ́ lẹ́yìn tí o ra ìwé kíkọ ní ṣọ́ọ̀bù Mama Ngozi.',
+          pcm: 'Calculate your correct balance after you buy notebooks for Mama Ngozi shop.',
+        }
+      ),
       emoji: '🧮',
       emojiBg: 'bg-[#fee2e2]',
       skillId: 'mental-math-logic',
@@ -58,20 +93,42 @@ export const DailyChallengePage: React.FC = () => {
     },
     {
       id: 'cps-19',
-      title: 'The Power Outage Study Hack',
-      description: 'Find a clever way to light your study space when the power goes out.',
+      ...getLocalizedFeatured(
+        'cps-19',
+        {
+          en: 'The Power Outage Study Hack',
+          yo: 'Ọgbọ́n Ìkẹ́kọ̀ọ́ Nígbà Tí Iná Bá Lọ',
+          pcm: 'Smart Study Plan When NEPA Take Light',
+        },
+        {
+          en: 'Find a clever way to light your study space when the power goes out.',
+          yo: 'Wá ọ̀nà ọlọ́gbọ́n láti tan ìmọ́lẹ̀ sí ibi ìkẹ́kọ̀ọ́ rẹ nígbà tí iná bá lọ.',
+          pcm: 'Find clever way to get light for your reading space when light go off.',
+        }
+      ),
       emoji: '🌍',
       emojiBg: 'bg-sky-100',
       skillId: 'creative-problem-solving',
       status: 'locked' as const,
-      unlockLevel: 'Lvl 5',
+      unlockLevel: `${t.common.level} 5`,
       stars: 0,
       maxStars: 3,
     },
     {
       id: 'ps-07',
-      title: 'Convince Your Parents for a Library Card',
-      description: 'Make a respectful case for how a community library can help your future.',
+      ...getLocalizedFeatured(
+        'ps-07',
+        {
+          en: 'Convince Your Parents for a Library Card',
+          yo: 'Yí Ọkàn Àwọn Òbí Rẹ Padà fún Káàdì Ilé-Ìwé',
+          pcm: 'Convince Your Parents Make Dem Get You Library Card',
+        },
+        {
+          en: 'Make a respectful case for how a community library can help your future.',
+          yo: 'Sọ̀rọ̀ tọ̀wọ̀tọ̀wọ̀ nípa bí ilé-ìkàwé ṣe lè ran ọjọ́ iwájú rẹ lọ́wọ́.',
+          pcm: 'Talk with respect show how community library go help your future.',
+        }
+      ),
       emoji: '🗣️',
       emojiBg: 'bg-[#f3e8ff]',
       skillId: 'persuasive-speaking',
@@ -81,8 +138,19 @@ export const DailyChallengePage: React.FC = () => {
     },
     {
       id: 'eq-25',
-      title: 'Responding to Teasing with Poise',
-      description: 'Respond calmly and confidently when a classmate teases you.',
+      ...getLocalizedFeatured(
+        'eq-25',
+        {
+          en: 'Responding to Teasing with Poise',
+          yo: 'Ìdáhùn sí Ìfìṣe-yẹ̀yẹ́ pẹ̀lú Ìfarabalẹ̀',
+          pcm: 'How To Answer Person Wey Dey Yab You With Calm Mind',
+        },
+        {
+          en: 'Respond calmly and confidently when a classmate teases you.',
+          yo: 'Fèsì pẹ̀lú ìfarabalẹ̀ àti ìgboyà nígbà tí ọmọ kíláàsì bá ń fi ọ́ ṣe yẹ̀yẹ́.',
+          pcm: 'Answer with calm mind and confidence when classmate dey tease you.',
+        }
+      ),
       emoji: '❤️',
       emojiBg: 'bg-[#fce7f3]',
       skillId: 'emotional-intelligence',
@@ -107,10 +175,10 @@ export const DailyChallengePage: React.FC = () => {
   const handleSwap = async () => {
     const success = await swap();
     if (success) {
-      setSwapToast('Challenge swapped successfully! ✨');
+      setSwapToast(t.challengesPage.swapSuccess);
       setTimeout(() => setSwapToast(''), 3000);
     } else {
-      setSwapToast('No swaps remaining today.');
+      setSwapToast(t.challengesPage.noSwapsLeft);
       setTimeout(() => setSwapToast(''), 3000);
     }
   };
@@ -118,7 +186,7 @@ export const DailyChallengePage: React.FC = () => {
 
 
   return (
-    <div className="flex-1 min-h-screen bg-[#faf8f5]/50 md:bg-white flex flex-col py-4 px-4 sm:px-8 pb-28 sm:pb-8 animate-in fade-in duration-300">
+    <div className="min-h-full bg-[#faf8f5]/50 md:bg-white flex flex-col pt-4 px-4 sm:px-8 pb-10 sm:pb-12 animate-in fade-in duration-300">
       <div className="max-w-xl w-full mx-auto flex flex-col gap-4">
 
         {/* ── Top Bar with Back Button and Title ── */}
@@ -132,7 +200,7 @@ export const DailyChallengePage: React.FC = () => {
           </button>
           <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight flex items-center gap-2">
             <span>📚</span>
-            <span>Daily Challenges</span>
+            <span>{t.challengesPage.title}</span>
           </h1>
         </div>
 
@@ -148,12 +216,12 @@ export const DailyChallengePage: React.FC = () => {
           <div className="flex items-center justify-between mb-2.5">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#a73605] text-white shadow-xs">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Today’s Challenge</span>
+              <span>{t.challengesPage.todaysChallenge}</span>
             </span>
 
             {!isDailyCompleted && swapsRemaining > 0 && (
               <span className="text-[11px] font-bold text-amber-800 bg-amber-100/80 px-2.5 py-0.5 rounded-full border border-amber-200/60">
-                {swapsRemaining} swap{swapsRemaining === 1 ? '' : 's'} left
+                {swapsRemaining} {swapsRemaining === 1 ? t.challengesPage.swapLeft : t.challengesPage.swapsLeft}
               </span>
             )}
           </div>
@@ -178,11 +246,11 @@ export const DailyChallengePage: React.FC = () => {
               {isDailyCompleted ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Completed Today ✅</span>
+                  <span>{t.challengesPage.completedToday}</span>
                 </>
               ) : (
                 <>
-                  <span>Play Today’s Challenge</span>
+                  <span>{t.challengesPage.playToday}</span>
                   <span className="text-sm">→</span>
                 </>
               )}
@@ -193,10 +261,10 @@ export const DailyChallengePage: React.FC = () => {
                 onClick={handleSwap}
                 disabled={isSwapping}
                 className="py-3 px-4 rounded-full border border-amber-300 bg-amber-50 hover:bg-amber-100 active:scale-95 text-amber-900 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 shrink-0"
-                title="Swap for another challenge (max 2 per day)"
+                title={t.challengesPage.swapTooltip}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSwapping ? 'animate-spin' : ''}`} />
-                <span>Swap</span>
+                <span>{t.challengesPage.swap}</span>
               </button>
             )}
           </div>
@@ -258,7 +326,7 @@ export const DailyChallengePage: React.FC = () => {
                   <div className="pt-2 flex items-center justify-between border-t border-slate-50 mt-1">
                     <div className="flex items-center gap-1.5 text-xs font-bold text-[#a73605]">
                       <CheckCircle2 className="w-4 h-4 fill-[#a73605] text-white" />
-                      <span>Completed</span>
+                      <span>{t.challengesPage.completed}</span>
                     </div>
                     <ChevronRight className="w-5 h-5 text-[#a73605]" />
                   </div>
@@ -303,7 +371,7 @@ export const DailyChallengePage: React.FC = () => {
 
                   <div className="flex items-center justify-between pt-1">
                     <span className="text-xs font-bold text-slate-700">
-                      In Progress
+                      {t.challengesPage.inProgress}
                     </span>
                     <button
                       onClick={(e) => {
@@ -312,7 +380,7 @@ export const DailyChallengePage: React.FC = () => {
                       }}
                       className="bg-[#a73605] hover:bg-[#8e2e04] active:scale-95 text-white font-bold text-xs px-5 py-2 rounded-full shadow-xs transition-all cursor-pointer"
                     >
-                      Resume
+                      {t.challengesPage.resume}
                     </button>
                   </div>
                 </div>
@@ -336,7 +404,7 @@ export const DailyChallengePage: React.FC = () => {
                       {item.emoji}
                     </div>
                     <span className="text-[10px] font-semibold text-slate-400 text-center">
-                      Complete prev level to unlock
+                      {t.challengesPage.completePrevLevel}
                     </span>
                     <div className="flex items-center gap-0.5 text-slate-300 text-sm">
                       <Star className="w-4 h-4 text-slate-300" />
@@ -353,8 +421,8 @@ export const DailyChallengePage: React.FC = () => {
                   </p>
 
                   <div className="pt-3 flex items-center justify-between border-t border-rose-100/50 mt-1 text-xs font-semibold text-slate-400">
-                    <span>Locked</span>
-                    <span>Unlocks at {item.unlockLevel}</span>
+                    <span>{t.challengesPage.locked}</span>
+                    <span>{t.challengesPage.unlocksAt} {item.unlockLevel}</span>
                   </div>
                 </div>
               );
@@ -387,10 +455,10 @@ export const DailyChallengePage: React.FC = () => {
 
                 <div className="pt-2 flex items-center justify-between border-t border-slate-50 mt-1">
                   <span className="text-xs font-bold text-[#a73605]">
-                    Ready to Play
+                    {t.challengesPage.readyToPlay}
                   </span>
                   <button className="bg-[#a73605] hover:bg-[#8e2e04] active:scale-95 text-white font-bold text-xs px-5 py-2 rounded-full shadow-xs transition-all cursor-pointer">
-                    Start
+                    {t.challengesPage.start}
                   </button>
                 </div>
               </div>
@@ -401,7 +469,7 @@ export const DailyChallengePage: React.FC = () => {
         {/* ── Completion Count Badge ── */}
         <div className="flex justify-center pt-2 pb-1">
           <div className="bg-[#fee2e2]/90 text-[#991b1b] border border-rose-200/80 rounded-full px-6 py-1.5 text-xs font-extrabold shadow-xs">
-            {progress.totalCompleted > 0 ? `${progress.totalCompleted}/30` : '12/30'} completed
+            {progress.totalCompleted > 0 ? `${progress.totalCompleted}/30` : '12/30'} {t.challengesPage.completedSuffix}
           </div>
         </div>
 

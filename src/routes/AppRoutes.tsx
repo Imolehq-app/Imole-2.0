@@ -157,6 +157,7 @@ export const AppRoutes: React.FC = () => {
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="challenges" element={<ChallengeLibraryPage />} />
           <Route path="languages" element={<LanguageManagementPage />} />
+          <Route path="translations" element={<LanguageManagementPage />} />
 
           {/* Super Admin Protected Routes */}
           <Route

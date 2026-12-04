@@ -12,11 +12,13 @@ import {
 } from 'lucide-react';
 import { ParentProfileService } from '../../services/parentProfileService';
 import { useParent } from '../../hooks/useParent';
+import { useLanguage } from '../../hooks/useLanguage';
 
 export const ParentLoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useParent();
+  const { t } = useLanguage();
 
   const stateData = location.state as {
     email?: string;
@@ -130,7 +132,7 @@ export const ParentLoginPage: React.FC = () => {
             {/* Email */}
             <div>
               <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest mb-2">
-                Email Address
+                {t.parentFlow.emailAddress}
               </label>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
                 <Mail className="w-4 h-4 text-slate-400 stroke-[1.8] shrink-0" />
@@ -151,13 +153,13 @@ export const ParentLoginPage: React.FC = () => {
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label className="block text-[11px] font-extrabold text-slate-500 uppercase tracking-widest">
-                  Password
+                  {t.parentFlow.password}
                 </label>
                 <Link
                   to="/parent/forgot-pin"
                   className="text-[11px] font-bold text-[#B83806] hover:underline"
                 >
-                  Forgot?
+                  {t.parentFlow.forgot}
                 </Link>
               </div>
               <div className="flex items-center gap-3 bg-[#FFFBF8] border border-[#F3E8DF] rounded-2xl px-4 py-3.5 focus-within:border-[#B83806] focus-within:ring-2 focus-within:ring-[#B83806]/10 transition-all">
@@ -213,17 +215,17 @@ export const ParentLoginPage: React.FC = () => {
             {isSubmitting ? (
               <>
                 <Loader2 className="w-5 h-5 animate-spin" />
-                <span>Signing in...</span>
+                <span>{t.parentFlow.signingIn}</span>
               </>
             ) : (
-              <span>Log In</span>
+              <span>{t.parentFlow.logIn}</span>
             )}
           </button>
 
           <p className="text-center text-sm text-slate-500">
-            Don&apos;t have an account?{' '}
+            {t.parentFlow.noAccount}{' '}
             <Link to="/parent/register" className="font-bold text-[#B83806] hover:underline">
-              Register here
+              {t.parentFlow.registerHere}
             </Link>
           </p>
         </form>

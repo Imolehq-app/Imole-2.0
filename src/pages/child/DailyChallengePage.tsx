@@ -45,7 +45,19 @@ export const DailyChallengePage: React.FC = () => {
   };
 
   // Core challenge cards matching mockup (localized)
-  const featuredChallenges = [
+  const featuredChallenges: Array<{
+    id: string;
+    title: string;
+    description: string;
+    emoji: string;
+    emojiBg: string;
+    skillId: string;
+    status: 'completed' | 'in-progress' | 'locked' | 'new';
+    progressPercent?: number;
+    unlockLevel?: string;
+    stars: number;
+    maxStars: number;
+  }> = [
     {
       id: 'fl-13',
       ...getLocalizedFeatured(
@@ -109,8 +121,7 @@ export const DailyChallengePage: React.FC = () => {
       emoji: '🌍',
       emojiBg: 'bg-sky-100',
       skillId: 'creative-problem-solving',
-      status: 'locked' as const,
-      unlockLevel: `${t.common.level} 5`,
+      status: 'new',
       stars: 0,
       maxStars: 3,
     },
